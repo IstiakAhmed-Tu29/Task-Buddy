@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AERO TARGETS — Offline-First Android Productivity &amp; Task Manager</title>
+  <meta name="description" content="Download AERO TARGETS for Android. Manage daily tasks, long-term projects, milestones, daily journals, reminders, and cloud recovery offline-first." />
+  <meta name="theme-color" content="#0B1020" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B1020'/%3E%3Crect x='11' y='11' width='42' height='42' rx='11' fill='none' stroke='%238B72FF' stroke-width='3'/%3E%3Cpath d='M20 33l8 8 17-18' fill='none' stroke='%23477DFF' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-primary: #0B1020;
+      --bg-secondary: #111A2D;
+      --bg-card: #17233B;
+      --bg-elevated: #1E2D4A;
+      --accent-primary: #8B72FF;
+      --accent-secondary: #477DFF;
+      --success: #42C99A;
+      --warning: #F4C96B;
+      --text-primary: #F2F4FF;
+      --text-secondary: #A5B1CC;
+      --border-subtle: #243352;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(139, 114, 255, 0.16), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(71, 125, 255, 0.14), transparent 36%),
+        var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 1.05rem;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(139, 114, 255, 0.65);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 20px rgba(139, 114, 255, 0.25);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .hero {
+      padding: 64px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(139, 114, 255, 0.14);
+      border: 1px solid rgba(139, 114, 255, 0.4);
+      color: var(--accent-primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #F2F4FF 10%, #8B72FF 60%, #477DFF 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin-bottom: 28px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 26px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 1rem;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(139, 114, 255, 0.32);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(139, 114, 255, 0.42);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 22px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      font-weight: 600;
+      font-size: 0.96rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-primary);
+      background: var(--bg-elevated);
+    }
+
+    .download-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
+
+    .download-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .release-notice {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(23, 35, 59, 0.78);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .release-notice.visible {
+      display: block;
+    }
+
+    .release-notice strong {
+      color: var(--text-primary);
+    }
+
+    .phone-frame {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-subtle);
+      border-radius: 34px;
+      padding: 18px;
+      box-shadow:
+        0 28px 60px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(139, 114, 255, 0.16);
+      max-width: 360px;
+      margin: 0 auto;
+    }
+
+    .phone-notch {
+      width: 90px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      margin: 0 auto 16px;
+    }
+
+    .mock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .mock-date {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .mock-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .mock-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(139, 114, 255, 0.2);
+      border: 1.5px solid var(--accent-primary);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--accent-primary);
+    }
+
+    .mock-sync {
+      background: rgba(66, 201, 154, 0.12);
+      border: 1px solid rgba(66, 201, 154, 0.35);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      color: var(--success);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+
+    .mock-hero-card {
+      background: linear-gradient(135deg, rgba(139, 114, 255, 0.2), rgba(71, 125, 255, 0.08)), var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .mock-ring-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .mock-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent-primary) 0% 55%, var(--success) 55% 75%, var(--border-subtle) 75% 100%);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .mock-ring-inner {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .mock-ring-sub {
+      font-size: 0.56rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .mock-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mock-stat-box {
+      background: rgba(17, 26, 45, 0.85);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .mock-stat-val {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .mock-stat-lbl {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    .mock-project {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .mock-proj-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .mock-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .mock-bar-fill {
+      width: 72%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    }
+
+    section.section {
+      padding: 52px 0;
+    }
+
+    .section-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .section-subtitle {
+      color: var(--text-secondary);
+      margin-bottom: 28px;
+      max-width: 640px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 22px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(139, 114, 255, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(139, 114, 255, 0.15);
+      color: var(--accent-primary);
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      font-size: 1.25rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    .feature-card p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .install-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 28px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .step-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .step-item h4 {
+      margin-bottom: 6px;
+      font-size: 0.98rem;
+    }
+
+    .step-item p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 28px 0 40px;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid,
+      .features-grid,
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding: 40px 0 36px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#top" class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <rect x="10" y="10" width="44" height="44" rx="12" stroke="#8B72FF" stroke-width="4" />
+            <path d="M20 33L28 41L45 23" stroke="#477DFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span>AERO TARGETS</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#features">Features</a>
+        <a href="#install">How to Install</a>
+        <a id="nav-repo-link" href="#install" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill-tag">
+            <span class="pill-dot"></span>
+            <span id="version-badge">Android App • v1.0 (Android 7.0+)</span>
+          </div>
+          <h1>
+            <span class="gradient-text">Master every day.</span><br />
+            Protect every record.
+          </h1>
+          <p class="hero-subtitle">
+            <strong>AERO TARGETS</strong> is an offline-first Android productivity app for daily tasks,
+            long-term project milestones, work journals, calendar scheduling, reminders, and seamless
+            Google account cloud recovery.
+          </p>
+
+          <div class="cta-row">
+            <a id="download-apk-btn" href="#install" class="btn-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span id="download-btn-label">Download Android APK</span>
+            </a>
+
+            <a id="view-releases-btn" href="#install" class="btn-secondary" target="_blank" rel="noopener noreferrer">
+              <span>All Releases</span>
+            </a>
+          </div>
+
+          <div class="download-meta">
+            <span id="apk-size-info">Offline SQLite + Cloud Sync</span>
+            <span>•</span>
+            <span>Android 7.0+ (API 24+)</span>
+            <span>•</span>
+            <span>No Ads</span>
+          </div>
+
+          <div id="release-notice" class="release-notice" role="status"></div>
+        </div>
+
+        <div>
+          <div class="phone-frame" aria-label="AERO TARGETS app preview">
+            <div class="phone-notch"></div>
+            <div class="mock-header">
+              <div>
+                <div class="mock-date">Daily Dashboard</div>
+                <div class="mock-name">AERO TARGETS</div>
+              </div>
+              <div class="mock-avatar">A</div>
+            </div>
+            <div class="mock-sync">
+              <span>Cloud Synced</span>
+              <span>Offline-First Ready</span>
+            </div>
+            <div class="mock-hero-card">
+              <div class="mock-ring-row">
+                <div class="mock-ring">
+                  <div class="mock-ring-inner">
+                    <span>75%</span>
+                    <span class="mock-ring-sub">TODAY</span>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-weight:700; font-size:0.98rem;">Daily Overview</div>
+                  <div style="font-size:0.78rem; color:var(--text-secondary);">3 of 4 tasks completed today</div>
+                </div>
+              </div>
+              <div class="mock-stats">
+                <div class="mock-stat-box">
+                  <div class="mock-stat-val" style="color:var(--accent-primary);">4</div>
+                  <div class="mock-stat-lbl">Today</div>
+                </div>
+                <div class="mock-stat-box">
+                  <div class="mock-stat-val" style="color:var(--success);">3</div>
+                  <div class="mock-stat-lbl">Done</div>
+                </div>
+                <div class="mock-stat-box">
+                  <div class="mock-stat-val" style="color:var(--warning);">1</div>
+                  <div class="mock-stat-lbl">Pending</div>
+                </div>
+              </div>
+            </div>
+            <div class="mock-project">
+              <div class="mock-proj-top">
+                <span>Product Launch Roadmap</span>
+                <span style="color:var(--accent-primary);">72%</span>
+              </div>
+              <div class="mock-bar">
+                <div class="mock-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <h2 class="section-title">Everything you need in one focused app</h2>
+        <p class="section-subtitle">
+          Built with local Room SQLite storage and automatic cloud sync so your tasks, milestones, and project journals never get lost.
+        </p>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">✓</div>
+            <h3>Daily Tasks &amp; Notes</h3>
+            <p>Organize tasks with priorities, deadlines, reminders, project links, and completion notes.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">◎</div>
+            <h3>Projects &amp; Milestones</h3>
+            <p>Track long-term goals with automatic completion percentages as you check off milestones.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">✎</div>
+            <h3>Daily Project Journals</h3>
+            <p>Log daily progress, hours invested, notes, and blockers across all active projects.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">☁</div>
+            <h3>Offline-First + Sync</h3>
+            <p>Create, edit, and complete tasks offline anytime—sync automatically when back online.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">◷</div>
+            <h3>Calendar &amp; Analytics</h3>
+            <p>Inspect monthly schedules plus daily, weekly, and monthly productivity charts and metrics.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">⇄</div>
+            <h3>Backup &amp; Recovery</h3>
+            <p>Reinstall or switch phones and restore everything via Google Sign-In or JSON export/import.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container">
+        <div class="install-card">
+          <h2 class="section-title">How to Install on Android</h2>
+          <p class="section-subtitle" style="margin-bottom: 0;">
+            Follow these three quick steps to install the AERO TARGETS APK on your Android phone.
+          </p>
+
+          <div class="steps-grid">
+            <div class="step-item">
+              <span class="step-num">1</span>
+              <h4>Download the APK</h4>
+              <p>Tap <strong>Download Android APK</strong> above to get the latest release package for Android.</p>
+            </div>
+            <div class="step-item">
+              <span class="step-num">2</span>
+              <h4>Approve Installation</h4>
+              <p>Open the downloaded <code>.apk</code> file and allow installs from your browser if Android prompts once.</p>
+            </div>
+            <div class="step-item">
+              <span class="step-num">3</span>
+              <h4>Sign In &amp; Sync</h4>
+              <p>Open AERO TARGETS and continue with your Google account to sync or restore your workspace.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div><strong>AERO TARGETS</strong> • Offline-First Android Productivity App</div>
+      <div id="footer-status">Hosted for direct APK distribution via GitHub Pages &amp; Releases.</div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const cfg = window.AERO_TARGETS_CONFIG || {};
+      const downloadBtn = document.getElementById("download-apk-btn");
+      const downloadLabel = document.getElementById("download-btn-label");
+      const releasesBtn = document.getElementById("view-releases-btn");
+      const navRepoLink = document.getElementById("nav-repo-link");
+      const versionBadge = document.getElementById("version-badge");
+      const sizeInfo = document.getElementById("apk-size-info");
+      const notice = document.getElementById("release-notice");
+
+      function inferGitHubRepo() {
+        if (cfg.owner && cfg.repo) {
+          return { owner: cfg.owner, repo: cfg.repo };
+        }
+        const host = window.location.hostname || "";
+        const pathParts = window.location.pathname.split("/").filter(Boolean);
+        if (host.endsWith(".github.io")) {
+          const owner = host.replace(".github.io", "");
+          const repo = pathParts.length > 0 ? pathParts[0] : owner + ".github.io";
+          return { owner, repo };
+        }
+        return null;
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return "";
+        const mb = bytes / (1024 * 1024);
+        return mb.toFixed(1) + " MB APK";
+      }
+
+      async function checkLocalApkCandidates() {
+        const candidates = [
+          "./app-debug.apk",
+          "./downloads/aero-targets.apk",
+          "../.build-outputs/app-debug.apk"
+        ];
+        for (const url of candidates) {
+          try {
+            const res = await fetch(url, { method: "HEAD" });
+            if (res.ok) return url;
+          } catch (_) {
+            // ignore network/file check errors
+          }
+        }
+        return null;
+      }
+
+      async function init() {
+        if (cfg.directApkUrl) {
+          downloadBtn.href = cfg.directApkUrl;
+          downloadBtn.setAttribute("download", "AeroTargets.apk");
+          return;
+        }
+
+        const repoInfo = inferGitHubRepo();
+        if (repoInfo) {
+          const repoUrl = "https://github.com/" + repoInfo.owner + "/" + repoInfo.repo;
+          const releasesUrl = repoUrl + "/releases";
+          releasesBtn.href = releasesUrl;
+          navRepoLink.href = repoUrl;
+          downloadBtn.href = releasesUrl;
+
+          try {
+            const apiRes = await fetch(
+              "https://api.github.com/repos/" + repoInfo.owner + "/" + repoInfo.repo + "/releases/latest",
+              { headers: { Accept: "application/vnd.github+json" } }
+            );
+            if (apiRes.ok) {
+              const release = await apiRes.json();
+              const apkAsset = (release.assets || []).find(function (a) {
+                return a.name && a.name.toLowerCase().endsWith(".apk");
+              });
+              if (apkAsset) {
+                downloadBtn.href = apkAsset.browser_download_url;
+                downloadBtn.setAttribute("download", apkAsset.name);
+                downloadLabel.textContent = "Download APK (" + (release.tag_name || "Latest") + ")";
+                if (release.tag_name) {
+                  versionBadge.textContent = "Android App • " + release.tag_name + " (Android 7.0+)";
+                }
+                const sizeText = formatBytes(apkAsset.size);
+                if (sizeText) sizeInfo.textContent = sizeText;
+                return;
+              }
+            }
+          } catch (_) {
+            // Fall through
+          }
+        }
+
+        const localApk = await checkLocalApkCandidates();
+        if (localApk) {
+          downloadBtn.href = localApk;
+          downloadBtn.setAttribute("download", "AeroTargets.apk");
+          downloadLabel.textContent = "Download Android APK";
+          return;
+        }
+
+        if (repoInfo) {
+          notice.classList.add("visible");
+          notice.innerHTML =
+            "<strong>APK build ready in GitHub Releases:</strong> Push a commit or run the <em>Build &amp; Publish Android APK</em> GitHub Action to attach the downloadable <code>.apk</code> file automatically.";
+        } else {
+          notice.classList.add("visible");
+          notice.innerHTML =
+            "<strong>Repository Download Ready:</strong> Once hosted on GitHub Pages, this button automatically links to your latest <code>.apk</code> in GitHub Releases.";
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
