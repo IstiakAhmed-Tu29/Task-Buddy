@@ -1,59 +1,40 @@
-name: Build & Publish Android APK
+name: Android Build
 
 on:
   push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-permissions:
-  contents: write
+    branches: [ main ]
 
 jobs:
-  build-and-release:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Cache Gradle dependencies
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Decode debug keystore if needed
+      - name: Setup Android SDK
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          fi
+          mkdir -p $HOME/Android/Sdk
+          echo "export ANDROID_HOME=$HOME/Android/Sdk" >> $GITHUB_ENV
+          echo "export PATH=$PATH:$HOME/Android/Sdk/cmdline-tools/latest/bin:$HOME/Android/Sdk/platform-tools" >> $GITHUB_ENV
 
-      - name: Ensure Gradle wrapper is executable
+      - name: Accept SDK Licenses
+        run: |
+          yes | sdkmanager --licenses || true
+
+      - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Android APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Build APK
+        run: ./gradlew assembleDebug
 
-      - name: Copy APK for release upload
-        run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/TaskBuddy-latest.apk
-
-      - name: Publish APK to GitHub Releases
-        uses: softprops/action-gh-release@v2
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: v1.0.1-latest
-          name: TaskBuddy Latest Android Build
-          body: |
-            Automated Android APK release for **TaskBuddy**.
-            Download `TaskBuddy-latest.apk` directly from the landing page or assets below.
-          files: dist/TaskBuddy-latest.apk
-          make_latest: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
