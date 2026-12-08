@@ -1,0 +1,6 @@
+{
+  "name": "Aero Targets",
+  "description": "Offline-first Android productivity app with daily tasks, long-term projects, milestones, daily journals, monthly calendar, progress reports, reminders, JSON backup/restore, and Google account cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

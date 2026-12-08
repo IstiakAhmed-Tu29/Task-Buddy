@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile synchronized across Android and future desktop clients.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address." },
+        "photoUrl": { "type": "string", "description": "Optional Google profile photo URL." },
+        "lastLoginAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last sign-in." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of account creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last profile update." }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User appearance and notification preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "defaultReminderMinutesBefore": { "type": "integer" },
+        "autoBackupReminder": { "type": "boolean" },
+        "version": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themeMode", "notificationsEnabled", "defaultReminderMinutesBefore", "autoBackupReminder", "version", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Short-term daily task with optional deadline, reminder, and project link.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDate": { "type": "string", "description": "ISO yyyy-MM-dd date." },
+        "deadlineMillis": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH"] },
+        "status": { "type": "string", "enum": ["PENDING", "COMPLETED"] },
+        "reminderAtMillis": { "type": "integer" },
+        "projectId": { "type": "string" },
+        "completedAtMillis": { "type": "integer" },
+        "version": { "type": "integer" },
+        "clientUpdatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "dueDate", "priority", "status", "version", "clientUpdatedAtMillis", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Long-term project container for milestones and daily journals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "startDate": { "type": "string", "description": "ISO yyyy-MM-dd date." },
+        "targetDate": { "type": "string", "description": "ISO yyyy-MM-dd date." },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "ARCHIVED"] },
+        "colorHex": { "type": "string" },
+        "version": { "type": "integer" },
+        "clientUpdatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "description", "startDate", "targetDate", "status", "colorHex", "version", "clientUpdatedAtMillis", "createdAt", "updatedAt"]
+    },
+    "Milestone": {
+      "title": "Milestone",
+      "description": "Project milestone used to compute automatic project completion percentage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "completedAtMillis": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "version": { "type": "integer" },
+        "clientUpdatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "title", "description", "completed", "sortOrder", "version", "clientUpdatedAtMillis", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Daily project work log with optional hours spent and blockers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "activityDate": { "type": "string", "description": "ISO yyyy-MM-dd date." },
+        "workDescription": { "type": "string" },
+        "hoursSpent": { "type": "number" },
+        "notes": { "type": "string" },
+        "blockers": { "type": "string" },
+        "version": { "type": "integer" },
+        "clientUpdatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "activityDate", "workDescription", "hoursSpent", "notes", "blockers", "version", "clientUpdatedAtMillis", "createdAt", "updatedAt"]
+    },
+    "SyncMetadata": {
+      "title": "SyncMetadata",
+      "description": "Per-device synchronization telemetry for recovery diagnostics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "lastSyncedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceName", "lastSyncedAtMillis", "createdAt", "updatedAt"]
+    },
+    "AppVersionConfig": {
+      "title": "AppVersionConfig",
+      "description": "Published Android release version metadata used for in-app update notifications.",
+      "type": "object",
+      "properties": {
+        "latestVersionCode": { "type": "integer" },
+        "latestVersionName": { "type": "string" },
+        "releaseNotes": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "mandatory": { "type": "boolean" }
+      },
+      "required": ["latestVersionCode", "latestVersionName"]
+    }
+  },
+  "firestore": {
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppVersionConfig" },
+      "description": "Read-only app release configuration document (android)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User preferences document (preferences)."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "User short-term tasks."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User long-term projects."
+    },
+    "/users/{userId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/Milestone" },
+      "description": "Project milestones scoped to the owning user."
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Daily project journal entries."
+    },
+    "/users/{userId}/syncMetadata/{deviceId}": {
+      "schema": { "$ref": "#/entities/SyncMetadata" },
+      "description": "Device sync metadata."
+    }
+  }
+}

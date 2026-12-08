@@ -1,0 +1,681 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.AssignmentTurnedIn
+import androidx.compose.material.icons.rounded.Book
+import androidx.compose.material.icons.rounded.FolderSpecial
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.data.local.JournalEntryEntity
+import com.example.data.local.ProjectEntity
+import com.example.data.local.TaskEntity
+import com.example.data.local.UserProfileEntity
+import com.example.data.model.AppUpdateInfo
+import com.example.data.model.ProjectProgressInfo
+import com.example.data.model.ProjectStatus
+import com.example.data.model.SyncSummary
+import com.example.data.model.TaskStatus
+import com.example.ui.DateUtils
+import com.example.ui.MonthlyReportStats
+import com.example.ui.components.AnimatedProgressRing
+import com.example.ui.components.AnimatedProjectProgressBar
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.FittedSingleLineText
+import com.example.ui.components.SyncStatusBanner
+import com.example.ui.components.TaskCardItem
+import com.example.ui.components.UpdateAvailableBanner
+import com.example.ui.theme.LocalExtendedColors
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DashboardScreen(
+    profile: UserProfileEntity?,
+    tasks: List<TaskEntity>,
+    projects: List<ProjectEntity>,
+    projectProgress: Map<String, ProjectProgressInfo>,
+    journals: List<JournalEntryEntity>,
+    monthlyReport: MonthlyReportStats,
+    syncSummary: SyncSummary,
+    isRefreshing: Boolean,
+    onRefreshSync: () -> Unit,
+    onResolveConflicts: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onAddTask: () -> Unit,
+    onEditTask: (TaskEntity) -> Unit,
+    onToggleTask: (String) -> Unit,
+    onDeleteTask: (TaskEntity) -> Unit,
+    onOpenProjects: () -> Unit,
+    onOpenProjectDetail: (String) -> Unit,
+    availableUpdate: AppUpdateInfo? = null,
+    onOpenUpdateDialog: () -> Unit = {}
+) {
+    val ext = LocalExtendedColors.current
+    val todayIso = remember { DateUtils.todayIso() }
+    val todaysTasks = remember(tasks, todayIso) { tasks.filter { it.dueDate == todayIso } }
+    val completedToday = remember(todaysTasks) { todaysTasks.count { it.status == TaskStatus.COMPLETED.name } }
+    val pendingToday = todaysTasks.size - completedToday
+    val progressFraction = if (todaysTasks.isEmpty()) 0f else completedToday.toFloat() / todaysTasks.size.toFloat()
+
+    val activeProjects = remember(projects) { projects.filter { it.status == ProjectStatus.ACTIVE.name } }
+    val projectNames = remember(projects) { projects.associate { it.id to it.name } }
+
+    val upcomingDeadlines = remember(tasks) {
+        tasks.filter { it.status == TaskStatus.PENDING.name && it.deadlineMillis != null }
+            .sortedBy { it.deadlineMillis }
+            .take(5)
+    }
+
+    val scheduledReminders = remember(tasks) {
+        tasks.filter { it.status == TaskStatus.PENDING.name && it.reminderAtMillis != null && it.reminderAtMillis > System.currentTimeMillis() }
+            .sortedBy { it.reminderAtMillis }
+    }
+
+    val recentJournals = remember(journals) { journals.take(4) }
+    var showRemindersDialog by remember { mutableStateOf(false) }
+    var reveal by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { reveal = true }
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefreshSync,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Header
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    ) {
+                        Text(
+                            text = DateUtils.formatDisplayDate(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = ext.secondaryText
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = profile?.displayName?.takeIf { it.isNotBlank() } ?: "User",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = ext.primaryText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("dashboard_user_name")
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { showRemindersDialog = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("dashboard_notifications_button")
+                    ) {
+                        Box {
+                            Icon(
+                                imageVector = Icons.Rounded.Notifications,
+                                contentDescription = "Upcoming reminders",
+                                tint = ext.primaryText
+                            )
+                            if (scheduledReminders.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(ext.primaryAccent)
+                                        .align(Alignment.TopEnd)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.width(6.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(ext.primaryAccent.copy(alpha = 0.2f))
+                            .border(1.5.dp, ext.primaryAccent, CircleShape)
+                            .clickable { onOpenProfile() }
+                            .testTag("dashboard_profile_avatar"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!profile?.photoUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = profile?.photoUrl,
+                                contentDescription = "Profile photo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text(
+                                text = (profile?.displayName?.firstOrNull() ?: 'U').uppercase(),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ext.primaryAccent
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Sync Banner
+            item {
+                SyncStatusBanner(
+                    summary = syncSummary,
+                    onSyncNow = onRefreshSync,
+                    onResolveConflicts = onResolveConflicts
+                )
+            }
+
+            if (availableUpdate != null) {
+                item {
+                    UpdateAvailableBanner(
+                        update = availableUpdate,
+                        onViewUpdate = onOpenUpdateDialog
+                    )
+                }
+            }
+
+            // Hero Daily Summary Card with Progress Ring
+            item {
+                AnimatedVisibility(
+                    visible = reveal,
+                    enter = fadeIn() + slideInVertically { it / 8 }
+                ) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ext.borderSubtle, RoundedCornerShape(24.dp))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            ext.primaryAccent.copy(alpha = if (ext.isDark) 0.22f else 0.10f),
+                                            ext.secondaryAccent.copy(alpha = if (ext.isDark) 0.10f else 0.05f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                                .padding(18.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AnimatedProgressRing(
+                                        progressFraction = progressFraction,
+                                        size = 96.dp,
+                                        strokeWidth = 10.dp,
+                                        centerLabel = "${(progressFraction * 100).toInt()}%",
+                                        centerSubLabel = "TODAY"
+                                    )
+                                    Spacer(Modifier.width(16.dp))
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Daily Overview",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = ext.primaryText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (todaysTasks.isEmpty()) "No tasks scheduled for today"
+                                            else "$completedToday of ${todaysTasks.size} tasks completed today",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ext.secondaryText
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    StatBadge("Today", "${todaysTasks.size}", ext.primaryAccent, Modifier.weight(1f))
+                                    StatBadge("Done", "$completedToday", ext.success, Modifier.weight(1f))
+                                    StatBadge("Pending", "$pendingToday", ext.warning, Modifier.weight(1f))
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    MiniSummaryCard(
+                                        label = "Active Projects",
+                                        value = "${activeProjects.size}",
+                                        accent = ext.secondaryAccent,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    MiniSummaryCard(
+                                        label = "${monthlyReport.monthLabel.substringBefore(" ")} Rate",
+                                        value = "${monthlyReport.completionPercent}%",
+                                        accent = ext.primaryAccent,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    MiniSummaryCard(
+                                        label = "Journal Hrs",
+                                        value = String.format("%.1fh", monthlyReport.totalJournalHours),
+                                        accent = ext.success,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Today's Focus
+            item {
+                SectionHeader(
+                    title = "Today's Focus",
+                    actionText = "+ New Task",
+                    onAction = onAddTask
+                )
+            }
+
+            if (todaysTasks.isEmpty()) {
+                item {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.AssignmentTurnedIn,
+                        title = "No tasks scheduled for today",
+                        subtitle = "Create a task with priority, deadline, or reminder to stay on track.",
+                        actionLabel = "Add Today's Task",
+                        onAction = onAddTask
+                    )
+                }
+            } else {
+                items(todaysTasks.take(5), key = { it.id }) { task ->
+                    TaskCardItem(
+                        task = task,
+                        projectName = task.projectId?.let { projectNames[it] },
+                        onToggleComplete = { onToggleTask(task.id) },
+                        onEdit = { onEditTask(task) },
+                        onDelete = { onDeleteTask(task) }
+                    )
+                }
+            }
+
+            // Project Progress
+            item {
+                SectionHeader(
+                    title = "Project Progress",
+                    actionText = "All Projects",
+                    onAction = onOpenProjects
+                )
+            }
+
+            if (activeProjects.isEmpty()) {
+                item {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.FolderSpecial,
+                        title = "No active long-term projects",
+                        subtitle = "Track multi-step goals with milestones and daily journals.",
+                        actionLabel = "Open Projects",
+                        onAction = onOpenProjects
+                    )
+                }
+            } else {
+                items(activeProjects.take(4), key = { it.id }) { project ->
+                    val info = projectProgress[project.id]
+                    val pct = info?.progressPercent ?: 0
+                    val done = info?.completedMilestones ?: 0
+                    val total = info?.totalMilestones ?: 0
+                    val accent = runCatching { Color(android.graphics.Color.parseColor(project.colorHex)) }
+                        .getOrDefault(ext.primaryAccent)
+
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ext.borderSubtle, RoundedCornerShape(18.dp))
+                            .clickable { onOpenProjectDetail(project.id) }
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(accent)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = project.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = ext.primaryText,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "$pct%",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = accent
+                                )
+                            }
+                            AnimatedProjectProgressBar(
+                                progressFraction = pct / 100f,
+                                accentColor = accent
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "$done / $total milestones",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.secondaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
+                                )
+                                Text(
+                                    text = "Target ${DateUtils.formatShortDate(project.targetDate)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.secondaryText,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Upcoming Deadlines
+            if (upcomingDeadlines.isNotEmpty()) {
+                item {
+                    SectionHeader(title = "Upcoming Deadlines", actionText = null, onAction = {})
+                }
+                items(upcomingDeadlines, key = { "dl_${it.id}" }) { task ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ext.borderSubtle, RoundedCornerShape(16.dp))
+                            .clickable { onEditTask(task) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Schedule, contentDescription = null, tint = ext.warning)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(task.title, style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
+                                Text(
+                                    text = "Due ${DateUtils.formatDateTime(task.deadlineMillis!!)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.warning
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Recent Activities
+            if (recentJournals.isNotEmpty()) {
+                item {
+                    SectionHeader(title = "Recent Activities", actionText = null, onAction = {})
+                }
+                items(recentJournals, key = { "act_${it.id}" }) { entry ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ext.borderSubtle, RoundedCornerShape(16.dp))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Book, contentDescription = null, tint = ext.secondaryAccent)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = projectNames[entry.projectId] ?: "Project Log",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = ext.primaryAccent
+                                )
+                                Text(
+                                    text = entry.workDescription,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ext.primaryText,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${DateUtils.formatShortDate(entry.activityDate)} • ${entry.hoursSpent}h",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.secondaryText
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(Modifier.height(72.dp)) }
+        }
+    }
+
+    if (showRemindersDialog) {
+        AlertDialog(
+            onDismissRequest = { showRemindersDialog = false },
+            containerColor = ext.cardBackground,
+            title = { Text("Scheduled Reminders", color = ext.primaryText) },
+            text = {
+                if (scheduledReminders.isEmpty()) {
+                    Text(
+                        "No upcoming task reminders scheduled. Edit any task to set a reminder.",
+                        color = ext.secondaryText
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        scheduledReminders.take(6).forEach { t ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Alarm, contentDescription = null, tint = ext.primaryAccent, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Column {
+                                    Text(t.title, style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
+                                    Text(
+                                        DateUtils.formatDateTime(t.reminderAtMillis!!),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ext.secondaryText
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRemindersDialog = false }) {
+                    Text("Close", color = ext.primaryAccent)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun StatBadge(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalExtendedColors.current
+    Surface(
+        color = ext.secondaryBackground.copy(alpha = 0.7f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            FittedSingleLineText(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = accent,
+                fontWeight = FontWeight.Bold
+            )
+            FittedSingleLineText(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.secondaryText
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniSummaryCard(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalExtendedColors.current
+    Surface(
+        color = ext.secondaryBackground.copy(alpha = 0.65f),
+        shape = RoundedCornerShape(14.dp),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+            FittedSingleLineText(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = accent,
+                fontWeight = FontWeight.Bold
+            )
+            FittedSingleLineText(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = ext.secondaryText
+            )
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(
+    title: String,
+    actionText: String?,
+    onAction: () -> Unit
+) {
+    val ext = LocalExtendedColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = ext.primaryText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp)
+        )
+        if (actionText != null) {
+            TextButton(onClick = onAction) {
+                Text(
+                    text = actionText,
+                    color = ext.primaryAccent,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+    }
+}

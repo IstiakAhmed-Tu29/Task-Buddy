@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Aero Targets</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="onboarding_hero_desc">Aero Targets minimal productivity badge</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_projects">Projects</string>
+    <string name="nav_more">More</string>
+    <string name="sync_now">Sync Now</string>
+    <string name="backup_export">Backup &amp; Export</string>
+    <string name="progress_reports">Progress Reports</string>
+    <string name="journal_history">Journal History</string>
+    <string name="settings_title">Settings</string>
+    <string name="account_profile">Account Profile</string>
+    <string name="error_empty_title">Please enter a title.</string>
+    <string name="error_invalid_date">Please select a valid date.</string>
+</resources>
