@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Aero Targets"
+rootProject.name = "TaskBuddy"
 
 include(":app")

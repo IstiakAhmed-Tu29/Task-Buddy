@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AssignmentTurnedIn
@@ -98,6 +99,7 @@ fun DashboardScreen(
     onDeleteTask: (TaskEntity) -> Unit,
     onOpenProjects: () -> Unit,
     onOpenProjectDetail: (String) -> Unit,
+    onOpenPreviousTasks: () -> Unit = {},
     availableUpdate: AppUpdateInfo? = null,
     onOpenUpdateDialog: () -> Unit = {}
 ) {
@@ -154,11 +156,18 @@ fun DashboardScreen(
                             color = ext.secondaryText
                         )
                         Spacer(Modifier.height(2.dp))
+                        val firstName = remember(profile?.displayName) {
+                            profile?.displayName?.trim()
+                                ?.split(Regex("\\s+"))
+                                ?.firstOrNull()
+                                ?.takeIf { it.isNotBlank() }
+                                ?: "User"
+                        }
                         Text(
-                            text = profile?.displayName?.takeIf { it.isNotBlank() } ?: "User",
+                            text = firstName,
                             style = MaterialTheme.typography.headlineMedium,
                             color = ext.primaryText,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("dashboard_user_name")
                         )
@@ -334,13 +343,53 @@ fun DashboardScreen(
                 }
             }
 
-            // Today's Focus
+            // Today Task + Previous Tasks arrow navigation
             item {
-                SectionHeader(
-                    title = "Today's Focus",
-                    actionText = "+ New Task",
-                    onAction = onAddTask
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Today Task",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = ext.primaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Surface(
+                            onClick = onOpenPreviousTasks,
+                            color = ext.primaryAccent.copy(alpha = 0.14f),
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("previous_tasks_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "View previous tasks",
+                                    tint = ext.primaryAccent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                    TextButton(onClick = onAddTask) {
+                        Text(
+                            text = "+ New Task",
+                            color = ext.primaryAccent,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
             }
 
             if (todaysTasks.isEmpty()) {

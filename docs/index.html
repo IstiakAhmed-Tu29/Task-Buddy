@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AERO TARGETS — Offline-First Android Productivity &amp; Task Manager</title>
-  <meta name="description" content="Download AERO TARGETS for Android. Manage daily tasks, long-term projects, milestones, daily journals, reminders, and cloud recovery offline-first." />
+  <title>TaskBuddy — Offline-First Android Productivity &amp; Daily Task Manager</title>
+  <meta name="description" content="Download TaskBuddy for Android. Offline-first daily task management, profile customization, instant update notifications, Check for Updates, and seamless data recovery." />
   <meta name="theme-color" content="#0B1020" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B1020'/%3E%3Crect x='11' y='11' width='42' height='42' rx='11' fill='none' stroke='%238B72FF' stroke-width='3'/%3E%3Cpath d='M20 33l8 8 17-18' fill='none' stroke='%23477DFF' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238B72FF'/%3E%3Cpath d='M20 33l8 8 17-18' fill='none' stroke='%23FFFFFF' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg-primary: #0B1020;
@@ -35,8 +35,8 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
       background:
-        radial-gradient(circle at 15% 10%, rgba(139, 114, 255, 0.16), transparent 38%),
-        radial-gradient(circle at 85% 20%, rgba(71, 125, 255, 0.14), transparent 36%),
+        radial-gradient(circle at 12% 8%, rgba(139, 114, 255, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(71, 125, 255, 0.12), transparent 34%),
         var(--bg-primary);
       color: var(--text-primary);
       line-height: 1.6;
@@ -58,9 +58,9 @@
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(11, 16, 32, 0.85);
-      backdrop-filter: blur(12px);
+      z-index: 30;
+      background: rgba(11, 16, 32, 0.88);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-subtle);
     }
 
@@ -68,7 +68,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 72px;
+      height: 74px;
       gap: 16px;
     }
 
@@ -77,25 +77,24 @@
       align-items: center;
       gap: 12px;
       font-weight: 800;
-      letter-spacing: 0.08em;
-      font-size: 1.05rem;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
     }
 
     .brand-badge {
       width: 40px;
       height: 40px;
       border-radius: 12px;
-      background: var(--bg-card);
-      border: 1.5px solid rgba(139, 114, 255, 0.65);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
       display: grid;
       place-items: center;
-      box-shadow: 0 0 20px rgba(139, 114, 255, 0.25);
+      box-shadow: 0 6px 20px rgba(139, 114, 255, 0.35);
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 28px;
     }
 
     .nav-links a {
@@ -109,8 +108,24 @@
       color: var(--text-primary);
     }
 
+    .nav-cta {
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(139, 114, 255, 0.16);
+      border: 1px solid rgba(139, 114, 255, 0.45);
+      color: var(--text-primary) !important;
+      font-weight: 600 !important;
+      font-size: 0.9rem !important;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+
+    .nav-cta:hover {
+      background: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
     .hero {
-      padding: 64px 0 56px;
+      padding: 68px 0 56px;
     }
 
     .hero-grid {
@@ -124,10 +139,10 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 14px;
+      padding: 7px 14px;
       border-radius: 999px;
       background: rgba(139, 114, 255, 0.14);
-      border: 1px solid rgba(139, 114, 255, 0.4);
+      border: 1px solid rgba(139, 114, 255, 0.38);
       color: var(--accent-primary);
       font-size: 0.85rem;
       font-weight: 600;
@@ -143,22 +158,22 @@
     }
 
     h1 {
-      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      font-size: clamp(2.2rem, 4.4vw, 3.45rem);
       line-height: 1.12;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       margin-bottom: 18px;
     }
 
     .gradient-text {
-      background: linear-gradient(135deg, #F2F4FF 10%, #8B72FF 60%, #477DFF 100%);
+      background: linear-gradient(135deg, #F2F4FF 15%, #8B72FF 62%, #477DFF 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
 
     .hero-subtitle {
-      font-size: 1.08rem;
+      font-size: 1.06rem;
       color: var(--text-secondary);
       max-width: 560px;
       margin-bottom: 28px;
@@ -177,7 +192,7 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 15px 26px;
+      padding: 15px 28px;
       border-radius: 16px;
       background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
       color: #FFFFFF;
@@ -185,13 +200,13 @@
       font-size: 1rem;
       border: none;
       cursor: pointer;
-      box-shadow: 0 12px 28px rgba(139, 114, 255, 0.32);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      box-shadow: 0 12px 28px rgba(139, 114, 255, 0.34);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .btn-primary:hover {
       transform: translateY(-2px);
-      box-shadow: 0 16px 34px rgba(139, 114, 255, 0.42);
+      box-shadow: 0 16px 36px rgba(139, 114, 255, 0.44);
     }
 
     .btn-secondary {
@@ -217,33 +232,28 @@
     .download-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 12px;
       color: var(--text-secondary);
       font-size: 0.88rem;
-    }
-
-    .download-meta span {
-      display: inline-flex;
       align-items: center;
-      gap: 6px;
     }
 
-    .release-notice {
+    .download-status {
       margin-top: 14px;
       padding: 12px 14px;
       border-radius: 14px;
-      background: rgba(23, 35, 59, 0.78);
+      background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       color: var(--text-secondary);
       font-size: 0.88rem;
       display: none;
     }
 
-    .release-notice.visible {
+    .download-status.visible {
       display: block;
     }
 
-    .release-notice strong {
+    .download-status strong {
       color: var(--text-primary);
     }
 
@@ -260,7 +270,7 @@
     }
 
     .phone-notch {
-      width: 90px;
+      width: 88px;
       height: 6px;
       border-radius: 999px;
       background: var(--border-subtle);
@@ -280,20 +290,20 @@
     }
 
     .mock-name {
-      font-size: 1.15rem;
+      font-size: 1.2rem;
       font-weight: 700;
     }
 
     .mock-avatar {
-      width: 34px;
-      height: 34px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      background: rgba(139, 114, 255, 0.2);
+      background: rgba(139, 114, 255, 0.22);
       border: 1.5px solid var(--accent-primary);
       display: grid;
       place-items: center;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       color: var(--accent-primary);
     }
 
@@ -304,7 +314,7 @@
       padding: 8px 12px;
       font-size: 0.76rem;
       color: var(--success);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       font-weight: 600;
@@ -315,7 +325,7 @@
       border: 1px solid var(--border-subtle);
       border-radius: 20px;
       padding: 16px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .mock-ring-row {
@@ -377,49 +387,73 @@
       color: var(--text-secondary);
     }
 
-    .mock-project {
+    .mock-today-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 0 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .mock-prev-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--accent-primary);
+      background: rgba(139, 114, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .mock-update-card {
       background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid rgba(139, 114, 255, 0.4);
       border-radius: 16px;
       padding: 12px 14px;
-    }
-
-    .mock-proj-top {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      font-size: 0.84rem;
-      font-weight: 600;
-      margin-bottom: 8px;
+      gap: 10px;
     }
 
-    .mock-bar {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--border-subtle);
-      overflow: hidden;
+    .mock-update-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
     }
 
-    .mock-bar-fill {
-      width: 72%;
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    .mock-update-sub {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    .mock-update-badge {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--accent-primary);
+      color: #FFFFFF;
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
     section.section {
-      padding: 52px 0;
+      padding: 56px 0;
     }
 
     .section-title {
-      font-size: 1.75rem;
+      font-size: clamp(1.55rem, 2.8vw, 2rem);
       font-weight: 800;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
     .section-subtitle {
       color: var(--text-secondary);
-      margin-bottom: 28px;
-      max-width: 640px;
+      margin-bottom: 30px;
+      max-width: 660px;
     }
 
     .features-grid {
@@ -432,34 +466,117 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 20px;
-      padding: 22px;
+      padding: 24px;
       transition: border-color 0.18s ease, transform 0.18s ease;
     }
 
     .feature-card:hover {
-      border-color: rgba(139, 114, 255, 0.55);
-      transform: translateY(-2px);
+      border-color: rgba(139, 114, 255, 0.58);
+      transform: translateY(-3px);
     }
 
     .feature-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: rgba(139, 114, 255, 0.15);
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: rgba(139, 114, 255, 0.16);
       color: var(--accent-primary);
       display: grid;
       place-items: center;
       margin-bottom: 14px;
-      font-size: 1.25rem;
     }
 
     .feature-card h3 {
-      font-size: 1.05rem;
-      margin-bottom: 6px;
+      font-size: 1.06rem;
+      margin-bottom: 8px;
     }
 
     .feature-card p {
       font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .benefit-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 22px;
+    }
+
+    .benefit-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--success);
+      background: rgba(66, 201, 154, 0.12);
+      border: 1px solid rgba(66, 201, 154, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .benefit-card h3 {
+      font-size: 1.04rem;
+      margin-bottom: 6px;
+    }
+
+    .benefit-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .download-card {
+      background: linear-gradient(135deg, rgba(139, 114, 255, 0.16), rgba(71, 125, 255, 0.08)), var(--bg-card);
+      border: 1px solid rgba(139, 114, 255, 0.4);
+      border-radius: 24px;
+      padding: 34px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .download-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .spec-pill {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .spec-pill strong {
+      color: var(--text-primary);
+    }
+
+    .download-box-action {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .download-box-action .btn-primary {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .download-caption {
+      font-size: 0.82rem;
       color: var(--text-secondary);
     }
 
@@ -468,6 +585,7 @@
       border: 1px solid var(--border-subtle);
       border-radius: 24px;
       padding: 28px;
+      margin-top: 24px;
     }
 
     .steps-grid {
@@ -509,7 +627,7 @@
 
     footer {
       border-top: 1px solid var(--border-subtle);
-      padding: 28px 0 40px;
+      padding: 28px 0 42px;
       color: var(--text-secondary);
       font-size: 0.88rem;
     }
@@ -525,6 +643,8 @@
     @media (max-width: 900px) {
       .hero-grid,
       .features-grid,
+      .benefits-grid,
+      .download-card,
       .steps-grid {
         grid-template-columns: 1fr;
       }
@@ -544,17 +664,17 @@
     <div class="container nav">
       <a href="#top" class="brand">
         <span class="brand-badge" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
-            <rect x="10" y="10" width="44" height="44" rx="12" stroke="#8B72FF" stroke-width="4" />
-            <path d="M20 33L28 41L45 23" stroke="#477DFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12" />
           </svg>
         </span>
-        <span>AERO TARGETS</span>
+        <span>TaskBuddy</span>
       </a>
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="#features">Features</a>
+        <a href="#benefits">Benefits</a>
         <a href="#install">How to Install</a>
-        <a id="nav-repo-link" href="#install" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="#download" class="nav-cta">Download APK</a>
       </nav>
     </div>
   </header>
@@ -565,57 +685,57 @@
         <div>
           <div class="pill-tag">
             <span class="pill-dot"></span>
-            <span id="version-badge">Android App • v1.0 (Android 7.0+)</span>
+            <span id="version-badge">Android App • v1.0.1 • Android 7.0+</span>
           </div>
           <h1>
-            <span class="gradient-text">Master every day.</span><br />
-            Protect every record.
+            <span class="gradient-text">Plan Better. Do More.</span><br />
+            Stay Synced Offline.
           </h1>
           <p class="hero-subtitle">
-            <strong>AERO TARGETS</strong> is an offline-first Android productivity app for daily tasks,
-            long-term project milestones, work journals, calendar scheduling, reminders, and seamless
-            Google account cloud recovery.
+            <strong>TaskBuddy</strong> is an offline-first Android productivity app designed for daily task
+            management, custom user profiles, instant update alerts, and seamless data recovery—keeping you
+            organized anywhere without interruption.
           </p>
 
           <div class="cta-row">
-            <a id="download-apk-btn" href="#install" class="btn-primary">
+            <a id="hero-download-btn" href="./TaskBuddy.apk" download="TaskBuddy.apk" class="btn-primary">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              <span id="download-btn-label">Download Android APK</span>
+              <span class="download-btn-text">Download Android APK</span>
             </a>
 
-            <a id="view-releases-btn" href="#install" class="btn-secondary" target="_blank" rel="noopener noreferrer">
-              <span>All Releases</span>
+            <a href="#features" class="btn-secondary">
+              <span>Explore Features</span>
             </a>
           </div>
 
           <div class="download-meta">
-            <span id="apk-size-info">Offline SQLite + Cloud Sync</span>
+            <span id="apk-size-info">Direct APK Installer</span>
             <span>•</span>
-            <span>Android 7.0+ (API 24+)</span>
+            <span>Offline-First Storage</span>
             <span>•</span>
-            <span>No Ads</span>
+            <span>Android 7.0+ Compatible</span>
           </div>
 
-          <div id="release-notice" class="release-notice" role="status"></div>
+          <div id="download-status" class="download-status" role="status"></div>
         </div>
 
         <div>
-          <div class="phone-frame" aria-label="AERO TARGETS app preview">
+          <div class="phone-frame" aria-label="TaskBuddy mobile preview">
             <div class="phone-notch"></div>
             <div class="mock-header">
               <div>
-                <div class="mock-date">Daily Dashboard</div>
-                <div class="mock-name">AERO TARGETS</div>
+                <div class="mock-date">Tuesday, Dec 8</div>
+                <div class="mock-name">Alex</div>
               </div>
               <div class="mock-avatar">A</div>
             </div>
             <div class="mock-sync">
               <span>Cloud Synced</span>
-              <span>Offline-First Ready</span>
+              <span>Offline Ready</span>
             </div>
             <div class="mock-hero-card">
               <div class="mock-ring-row">
@@ -645,14 +765,18 @@
                 </div>
               </div>
             </div>
-            <div class="mock-project">
-              <div class="mock-proj-top">
-                <span>Product Launch Roadmap</span>
-                <span style="color:var(--accent-primary);">72%</span>
+
+            <div class="mock-today-row">
+              <span>Today Task</span>
+              <span class="mock-prev-pill">Previous &rarr;</span>
+            </div>
+
+            <div class="mock-update-card">
+              <div>
+                <div class="mock-update-title">Instant Update Alerts</div>
+                <div class="mock-update-sub">Always notified on Wi-Fi or mobile data</div>
               </div>
-              <div class="mock-bar">
-                <div class="mock-bar-fill"></div>
-              </div>
+              <span class="mock-update-badge">Update Now</span>
             </div>
           </div>
         </div>
@@ -661,74 +785,154 @@
 
     <section id="features" class="section">
       <div class="container">
-        <h2 class="section-title">Everything you need in one focused app</h2>
+        <h2 class="section-title">Everything built for effortless daily productivity</h2>
         <p class="section-subtitle">
-          Built with local Room SQLite storage and automatic cloud sync so your tasks, milestones, and project journals never get lost.
+          TaskBuddy combines fast on-device storage with reliable cloud synchronization and smart personalization so your workflow stays uninterrupted.
         </p>
 
         <div class="features-grid">
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">✓</div>
-            <h3>Daily Tasks &amp; Notes</h3>
-            <p>Organize tasks with priorities, deadlines, reminders, project links, and completion notes.</p>
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+            <h3>Offline-First Functionality</h3>
+            <p>Create, edit, complete, and organize tasks anytime—even in airplane mode. Changes queue safely and sync automatically when internet returns.</p>
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">◎</div>
-            <h3>Projects &amp; Milestones</h3>
-            <p>Track long-term goals with automatic completion percentages as you check off milestones.</p>
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 11 12 14 22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            </div>
+            <h3>Daily Task Management</h3>
+            <p>Focus on Today Task from the home screen, jump directly into Previous tasks with one tap, and attach completion notes, deadlines, and reminders.</p>
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">✎</div>
-            <h3>Daily Project Journals</h3>
-            <p>Log daily progress, hours invested, notes, and blockers across all active projects.</p>
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+            <h3>Profile Customization</h3>
+            <p>Customize your TaskBuddy account profile with your Name, Profession or Occupation, Gender, and optional Date of Birth—keeping your dashboard personal.</p>
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">☁</div>
-            <h3>Offline-First + Sync</h3>
-            <p>Create, edit, and complete tasks offline anytime—sync automatically when back online.</p>
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </div>
+            <h3>Instant Update Notifications</h3>
+            <p>Receive automatic in-app alerts and Android notifications the moment a new TaskBuddy release is published over Wi-Fi or mobile data.</p>
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">◷</div>
-            <h3>Calendar &amp; Analytics</h3>
-            <p>Inspect monthly schedules plus daily, weekly, and monthly productivity charts and metrics.</p>
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+            </div>
+            <h3>Check for Updates Anytime</h3>
+            <p>Want to verify your version manually? Tap Check for Updates inside Settings &rarr; About TaskBuddy for instant release verification and one-tap installs.</p>
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">⇄</div>
-            <h3>Backup &amp; Recovery</h3>
-            <p>Reinstall or switch phones and restore everything via Google Sign-In or JSON export/import.</p>
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <h3>Seamless Data Recovery</h3>
+            <p>Reinstall or switch Android phones without losing a single task, milestone, or journal entry—restore effortlessly with Google Sign-In or JSON backups.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="install" class="section">
+    <section id="benefits" class="section" style="padding-top: 12px;">
       <div class="container">
-        <div class="install-card">
-          <h2 class="section-title">How to Install on Android</h2>
-          <p class="section-subtitle" style="margin-bottom: 0;">
-            Follow these three quick steps to install the AERO TARGETS APK on your Android phone.
-          </p>
+        <h2 class="section-title">Why users rely on TaskBuddy</h2>
+        <p class="section-subtitle">
+          Built to protect your focus and your data—whether you are deep in offline work or staying connected across devices.
+        </p>
 
+        <div class="benefits-grid">
+          <div class="benefit-card">
+            <span class="benefit-tag">Zero Data Loss</span>
+            <h3>Automatic Cloud Recovery</h3>
+            <p>Local SQLite persistence paired with real-time cloud synchronization keeps every task and project milestone safe across reinstalls and upgrades.</p>
+          </div>
+          <div class="benefit-card">
+            <span class="benefit-tag">Always Current</span>
+            <h3>Stay Connected &amp; Updated</h3>
+            <p>Instant update notifications and the built-in Check for Updates tool ensure you always run the fastest, most secure TaskBuddy release.</p>
+          </div>
+          <div class="benefit-card">
+            <span class="benefit-tag">Focused Speed</span>
+            <h3>Personal &amp; Distraction-Free</h3>
+            <p>Enjoy a clean dark interface, personalized first-name greeting, zero ads, and instant offline responsiveness from the moment you open the app.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="section">
+      <div class="container">
+        <div class="download-card">
+          <div>
+            <h2 class="section-title">Download TaskBuddy for Android</h2>
+            <p style="color: var(--text-secondary); max-width: 540px;">
+              Get the official TaskBuddy Android installer directly below. Ready in seconds with full offline support, custom profiles, and automatic cloud sync.
+            </p>
+            <div class="download-specs">
+              <div class="spec-pill">Version: <strong id="spec-version">v1.0.1</strong></div>
+              <div class="spec-pill">Platform: <strong>Android 7.0+ (API 24+)</strong></div>
+              <div class="spec-pill">Package: <strong>TaskBuddy.apk</strong></div>
+            </div>
+          </div>
+
+          <div class="download-box-action">
+            <a id="section-download-btn" href="./TaskBuddy.apk" download="TaskBuddy.apk" class="btn-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span class="download-btn-text">Direct Download APK</span>
+            </a>
+            <p class="download-caption" id="direct-download-caption">
+              Immediate direct download • No third-party redirects
+            </p>
+          </div>
+        </div>
+
+        <div id="install" class="install-card">
+          <h3 style="font-size: 1.25rem; font-weight: 800;">Quick 3-Step Android Installation</h3>
           <div class="steps-grid">
             <div class="step-item">
               <span class="step-num">1</span>
-              <h4>Download the APK</h4>
-              <p>Tap <strong>Download Android APK</strong> above to get the latest release package for Android.</p>
+              <h4>Download TaskBuddy.apk</h4>
+              <p>Tap <strong>Direct Download APK</strong> above to save the Android installer directly to your phone.</p>
             </div>
             <div class="step-item">
               <span class="step-num">2</span>
-              <h4>Approve Installation</h4>
-              <p>Open the downloaded <code>.apk</code> file and allow installs from your browser if Android prompts once.</p>
+              <h4>Install on Device</h4>
+              <p>Open the downloaded <code>TaskBuddy.apk</code> file and allow browser installation once if Android prompts.</p>
             </div>
             <div class="step-item">
               <span class="step-num">3</span>
-              <h4>Sign In &amp; Sync</h4>
-              <p>Open AERO TARGETS and continue with your Google account to sync or restore your workspace.</p>
+              <h4>Sign In &amp; Stay Synced</h4>
+              <p>Launch TaskBuddy, customize your profile, and sign in with Google for seamless backup and data recovery.</p>
             </div>
           </div>
         </div>
@@ -738,121 +942,116 @@
 
   <footer>
     <div class="container footer-row">
-      <div><strong>AERO TARGETS</strong> • Offline-First Android Productivity App</div>
-      <div id="footer-status">Hosted for direct APK distribution via GitHub Pages &amp; Releases.</div>
+      <div><strong>TaskBuddy</strong> • Offline-First Android Productivity App</div>
+      <div>&copy; TaskBuddy Productivity. Built for Android.</div>
     </div>
   </footer>
 
   <script>
     (function () {
-      const cfg = window.AERO_TARGETS_CONFIG || {};
-      const downloadBtn = document.getElementById("download-apk-btn");
-      const downloadLabel = document.getElementById("download-btn-label");
-      const releasesBtn = document.getElementById("view-releases-btn");
-      const navRepoLink = document.getElementById("nav-repo-link");
+      const heroBtn = document.getElementById("hero-download-btn");
+      const sectionBtn = document.getElementById("section-download-btn");
       const versionBadge = document.getElementById("version-badge");
+      const specVersion = document.getElementById("spec-version");
       const sizeInfo = document.getElementById("apk-size-info");
-      const notice = document.getElementById("release-notice");
+      const caption = document.getElementById("direct-download-caption");
+      const statusBox = document.getElementById("download-status");
 
-      function inferGitHubRepo() {
-        if (cfg.owner && cfg.repo) {
-          return { owner: cfg.owner, repo: cfg.repo };
+      let resolvedApkUrl = null;
+      let resolvedFileName = "TaskBuddy.apk";
+
+      function setDownloadTargets(url, fileName, versionLabel, sizeLabel) {
+        resolvedApkUrl = url;
+        resolvedFileName = fileName || "TaskBuddy.apk";
+        [heroBtn, sectionBtn].forEach(function (btn) {
+          btn.href = url;
+          btn.setAttribute("download", resolvedFileName);
+        });
+        if (versionLabel) {
+          versionBadge.textContent = "Android App • " + versionLabel + " • Android 7.0+";
+          specVersion.textContent = versionLabel;
         }
-        const host = window.location.hostname || "";
-        const pathParts = window.location.pathname.split("/").filter(Boolean);
-        if (host.endsWith(".github.io")) {
-          const owner = host.replace(".github.io", "");
-          const repo = pathParts.length > 0 ? pathParts[0] : owner + ".github.io";
-          return { owner, repo };
+        if (sizeLabel) {
+          sizeInfo.textContent = sizeLabel;
+          caption.textContent = "Immediate direct download (" + sizeLabel + ")";
         }
-        return null;
       }
 
       function formatBytes(bytes) {
         if (!bytes || bytes <= 0) return "";
-        const mb = bytes / (1024 * 1024);
-        return mb.toFixed(1) + " MB APK";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB APK";
       }
 
-      async function checkLocalApkCandidates() {
+      async function findLocalApk() {
         const candidates = [
+          "./TaskBuddy.apk",
+          "./downloads/TaskBuddy.apk",
+          "./downloads/taskbuddy.apk",
           "./app-debug.apk",
-          "./downloads/aero-targets.apk",
           "../.build-outputs/app-debug.apk"
         ];
-        for (const url of candidates) {
+        for (const path of candidates) {
           try {
-            const res = await fetch(url, { method: "HEAD" });
-            if (res.ok) return url;
+            const res = await fetch(path, { method: "HEAD" });
+            if (res.ok) {
+              const len = Number(res.headers.get("Content-Length") || "0");
+              return { url: path, size: formatBytes(len) };
+            }
           } catch (_) {
-            // ignore network/file check errors
+            // ignore missing local candidate
           }
         }
         return null;
       }
 
-      async function init() {
-        if (cfg.directApkUrl) {
-          downloadBtn.href = cfg.directApkUrl;
-          downloadBtn.setAttribute("download", "AeroTargets.apk");
-          return;
-        }
-
-        const repoInfo = inferGitHubRepo();
-        if (repoInfo) {
-          const repoUrl = "https://github.com/" + repoInfo.owner + "/" + repoInfo.repo;
-          const releasesUrl = repoUrl + "/releases";
-          releasesBtn.href = releasesUrl;
-          navRepoLink.href = repoUrl;
-          downloadBtn.href = releasesUrl;
-
-          try {
-            const apiRes = await fetch(
-              "https://api.github.com/repos/" + repoInfo.owner + "/" + repoInfo.repo + "/releases/latest",
-              { headers: { Accept: "application/vnd.github+json" } }
-            );
-            if (apiRes.ok) {
-              const release = await apiRes.json();
-              const apkAsset = (release.assets || []).find(function (a) {
-                return a.name && a.name.toLowerCase().endsWith(".apk");
-              });
-              if (apkAsset) {
-                downloadBtn.href = apkAsset.browser_download_url;
-                downloadBtn.setAttribute("download", apkAsset.name);
-                downloadLabel.textContent = "Download APK (" + (release.tag_name || "Latest") + ")";
-                if (release.tag_name) {
-                  versionBadge.textContent = "Android App • " + release.tag_name + " (Android 7.0+)";
-                }
-                const sizeText = formatBytes(apkAsset.size);
-                if (sizeText) sizeInfo.textContent = sizeText;
-                return;
-              }
-            }
-          } catch (_) {
-            // Fall through
-          }
-        }
-
-        const localApk = await checkLocalApkCandidates();
-        if (localApk) {
-          downloadBtn.href = localApk;
-          downloadBtn.setAttribute("download", "AeroTargets.apk");
-          downloadLabel.textContent = "Download Android APK";
-          return;
-        }
-
-        if (repoInfo) {
-          notice.classList.add("visible");
-          notice.innerHTML =
-            "<strong>APK build ready in GitHub Releases:</strong> Push a commit or run the <em>Build &amp; Publish Android APK</em> GitHub Action to attach the downloadable <code>.apk</code> file automatically.";
-        } else {
-          notice.classList.add("visible");
-          notice.innerHTML =
-            "<strong>Repository Download Ready:</strong> Once hosted on GitHub Pages, this button automatically links to your latest <code>.apk</code> in GitHub Releases.";
-        }
+      function triggerDirectDownload(url, fileName) {
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.setAttribute("download", fileName || "TaskBuddy.apk");
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
       }
 
-      init();
+      async function handleDownloadClick(event) {
+        event.preventDefault();
+        if (resolvedApkUrl) {
+          triggerDirectDownload(resolvedApkUrl, resolvedFileName);
+          statusBox.classList.add("visible");
+          statusBox.innerHTML = "<strong>Downloading " + resolvedFileName + "...</strong> Check your browser downloads to install on Android.";
+          return;
+        }
+
+        const local = await findLocalApk();
+        if (local) {
+          setDownloadTargets(local.url, "TaskBuddy.apk", null, local.size);
+          triggerDirectDownload(local.url, "TaskBuddy.apk");
+          statusBox.classList.add("visible");
+          statusBox.innerHTML = "<strong>Downloading TaskBuddy.apk...</strong> Check your browser downloads to install on Android.";
+          return;
+        }
+
+        statusBox.classList.add("visible");
+        statusBox.innerHTML = "<strong>APK Package Required:</strong> Place <code>TaskBuddy.apk</code> in the site folder (or <code>/downloads/TaskBuddy.apk</code>) to serve the direct binary download.";
+      }
+
+      [heroBtn, sectionBtn].forEach(function (btn) {
+        btn.addEventListener("click", handleDownloadClick);
+      });
+
+      (async function init() {
+        const cfg = window.TASKBUDDY_CONFIG || {};
+        if (cfg.directApkUrl) {
+          setDownloadTargets(cfg.directApkUrl, "TaskBuddy.apk", cfg.version || null, null);
+          return;
+        }
+
+        const local = await findLocalApk();
+        if (local) {
+          setDownloadTargets(local.url, "TaskBuddy.apk", null, local.size);
+        }
+      })();
     })();
   </script>
 </body>

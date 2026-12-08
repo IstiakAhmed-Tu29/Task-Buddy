@@ -44,7 +44,7 @@ class BackupManager(
 
     fun suggestExportFileName(): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        return "DailyTaskManager_Backup_$stamp.json"
+        return "TaskBuddy_Backup_$stamp.json"
     }
 
     suspend fun buildExportJson(userId: String): String {
@@ -61,7 +61,7 @@ class BackupManager(
 
         val root = JSONObject().apply {
             put("schemaVersion", 1)
-            put("appName", "Daily Task Manager")
+            put("appName", "TaskBuddy")
             put("exportedAtMillis", System.currentTimeMillis())
             put("userEmail", profile?.email ?: "")
             put("settings", settings?.let {

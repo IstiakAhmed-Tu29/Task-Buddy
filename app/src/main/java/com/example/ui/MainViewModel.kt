@@ -7,6 +7,8 @@ import com.example.data.backup.BackupManager
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.LocalBackupRecordEntity
 import com.example.data.local.MilestoneEntity
+import com.example.data.local.ProfileExtras
+import com.example.data.local.ProfileExtrasPreferences
 import com.example.data.local.ProjectEntity
 import com.example.data.local.SyncConflictEntity
 import com.example.data.local.TaskEntity
@@ -28,12 +30,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainViewModel(
     private val repository: ProductivityRepository,
     private val backupManager: BackupManager,
+    private val profileExtrasPrefs: ProfileExtrasPreferences,
     val currentUserId: String,
     firebaseUser: FirebaseUser?
 ) : ViewModel() {
@@ -43,6 +47,9 @@ class MainViewModel(
 
     val profile: StateFlow<UserProfileEntity?> = repository.observeProfile(currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
+
+    val profileExtras: StateFlow<ProfileExtras> = profileExtrasPrefs.observe(currentUserId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), ProfileExtras())
 
     val settings: StateFlow<UserSettingsEntity> = repository.observeSettings(currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UserSettingsEntity(userId = currentUserId))
@@ -119,6 +126,8 @@ class MainViewModel(
     private val _isCheckingUpdate = MutableStateFlow(false)
     val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
 
+    private var lastNotifiedUpdateVersion: Int? = null
+
     init {
         if (firebaseUser != null) {
             viewModelScope.launch {
@@ -126,8 +135,14 @@ class MainViewModel(
                 if (res.getOrNull() == true) {
                     _events.tryEmit("Restored your tasks and projects from cloud backup.")
                 }
-                checkForUpdates(manual = false)
             }
+        }
+        viewModelScope.launch {
+            repository.connectivityObserver.isOnline
+                .filter { it }
+                .collect {
+                    checkForUpdates(manual = false)
+                }
         }
     }
 
@@ -141,13 +156,45 @@ class MainViewModel(
                 val info = res.getOrNull()
                 _availableUpdate.value = info
                 if (info != null) {
-                    _showUpdateDialog.value = true
+                    val alreadyNotified = lastNotifiedUpdateVersion == info.latestVersionCode
+                    if (manual || !alreadyNotified) {
+                        lastNotifiedUpdateVersion = info.latestVersionCode
+                        _showUpdateDialog.value = true
+                        if (settings.value.notificationsEnabled) {
+                            repository.postAppUpdateNotification(info)
+                        }
+                    }
                 } else if (manual) {
                     _events.tryEmit("You're on the latest version.")
                 }
             } else if (manual) {
                 _events.tryEmit(res.exceptionOrNull()?.message ?: "Offline — connect to internet to check for updates.")
             }
+        }
+    }
+
+    fun updateUserProfile(
+        displayName: String,
+        profession: String,
+        gender: String,
+        dateOfBirth: String
+    ) {
+        val cleanName = displayName.trim()
+        if (cleanName.isEmpty()) {
+            _events.tryEmit("Please enter your name.")
+            return
+        }
+        viewModelScope.launch {
+            repository.updateUserProfileName(currentUserId, cleanName)
+            profileExtrasPrefs.save(
+                currentUserId,
+                ProfileExtras(
+                    profession = profession.trim(),
+                    gender = gender.trim(),
+                    dateOfBirth = dateOfBirth.trim()
+                )
+            )
+            _events.tryEmit("Profile updated.")
         }
     }
 

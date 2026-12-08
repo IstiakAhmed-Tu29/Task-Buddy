@@ -10,7 +10,7 @@ import com.example.data.model.FirestoreAppVersionConfig
 /**
  * APP RELEASE & UPDATE CONFIGURATION GUIDE
  * ========================================
- * When publishing a new release of Daily Task Manager:
+ * When publishing a new release of TaskBuddy:
  *
  * 1. Update the local Android build version in `/app/build.gradle.kts`:
  *    - Increment `versionCode` (e.g., 1 -> 2)

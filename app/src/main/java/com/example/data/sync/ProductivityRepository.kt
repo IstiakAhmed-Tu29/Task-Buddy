@@ -147,7 +147,9 @@ class ProductivityRepository(
         val existingProfile = db.userProfileDao().getProfile(uid)
         val profile = UserProfileEntity(
             userId = uid,
-            displayName = firebaseUser.displayName?.takeIf { it.isNotBlank() } ?: existingProfile?.displayName ?: "Productivity User",
+            displayName = existingProfile?.displayName?.takeIf { it.isNotBlank() }
+                ?: firebaseUser.displayName?.takeIf { it.isNotBlank() }
+                ?: "TaskBuddy User",
             email = firebaseUser.email ?: existingProfile?.email ?: "",
             photoUrl = firebaseUser.photoUrl?.toString() ?: existingProfile?.photoUrl,
             createdAtMillis = existingProfile?.createdAtMillis ?: now,
@@ -181,6 +183,20 @@ class ProductivityRepository(
         val restoredCount = db.taskDao().getAllTasksIncludingDeleted(uid).size +
             db.projectDao().getAllProjectsIncludingDeleted(uid).size
         return Result.success(wasLocalEmpty && restoredCount > 0)
+    }
+
+    suspend fun updateUserProfileName(userId: String, displayName: String) {
+        val cleanName = displayName.trim()
+        if (cleanName.isBlank()) return
+        val existing = db.userProfileDao().getProfile(userId) ?: return
+        val updated = existing.copy(
+            displayName = cleanName,
+            lastLoginAtMillis = System.currentTimeMillis()
+        )
+        db.userProfileDao().upsert(updated)
+        if (connectivityObserver.isOnline.value) {
+            runCatching { remote.upsertUserProfile(updated) }
+        }
     }
 
     suspend fun updateSettings(
@@ -1213,5 +1229,9 @@ class ProductivityRepository(
         }
         val remoteRes = remote.fetchLatestAppVersion()
         return remoteRes.map { cfg -> AppUpdateManager.evaluateUpdate(cfg) }
+    }
+
+    fun postAppUpdateNotification(update: AppUpdateInfo) {
+        ReminderScheduler.showAppUpdateNotification(context, update)
     }
 }

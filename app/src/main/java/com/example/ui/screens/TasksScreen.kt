@@ -82,6 +82,7 @@ import java.util.Calendar
 enum class TaskFilterTab(val label: String) {
     ALL("All"),
     TODAY("Today"),
+    PREVIOUS("Previous"),
     OVERDUE("Overdue"),
     UPCOMING("Upcoming"),
     COMPLETED("Done")
@@ -91,6 +92,8 @@ enum class TaskFilterTab(val label: String) {
 fun TasksScreen(
     tasks: List<TaskEntity>,
     projects: List<ProjectEntity>,
+    selectedTab: TaskFilterTab = TaskFilterTab.ALL,
+    onSelectTab: (TaskFilterTab) -> Unit = {},
     onAddTask: () -> Unit,
     onEditTask: (TaskEntity) -> Unit,
     onToggleTask: (String) -> Unit,
@@ -98,7 +101,6 @@ fun TasksScreen(
 ) {
     val ext = LocalExtendedColors.current
     var searchQuery by remember { mutableStateOf("") }
-    var selectedTab by remember { mutableStateOf(TaskFilterTab.ALL) }
     var selectedPriority by remember { mutableStateOf<TaskPriority?>(null) }
 
     val todayIso = remember { DateUtils.todayIso() }
@@ -114,6 +116,7 @@ fun TasksScreen(
             val matchesTab = when (selectedTab) {
                 TaskFilterTab.ALL -> true
                 TaskFilterTab.TODAY -> task.dueDate == todayIso
+                TaskFilterTab.PREVIOUS -> task.dueDate < todayIso
                 TaskFilterTab.OVERDUE -> !isDone && task.dueDate < todayIso
                 TaskFilterTab.UPCOMING -> !isDone && task.dueDate > todayIso
                 TaskFilterTab.COMPLETED -> isDone
@@ -181,12 +184,13 @@ fun TasksScreen(
                 TaskFilterTab.entries.forEach { tab ->
                     FilterChip(
                         selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
+                        onClick = { onSelectTab(tab) },
                         label = { Text(tab.label, maxLines = 1, softWrap = false) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = ext.primaryAccent,
                             selectedLabelColor = Color.White
-                        )
+                        ),
+                        modifier = Modifier.testTag("task_filter_${tab.name.lowercase()}")
                     )
                 }
             }

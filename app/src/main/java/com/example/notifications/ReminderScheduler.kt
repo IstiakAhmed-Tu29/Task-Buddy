@@ -98,4 +98,73 @@ object ReminderScheduler {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(taskId.hashCode())
     }
+
+    const val UPDATE_CHANNEL_ID = "taskbuddy_app_updates"
+    const val UPDATE_CHANNEL_NAME = "App Updates"
+    private const val UPDATE_NOTIFICATION_ID = 94021
+
+    fun ensureUpdateChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (manager.getNotificationChannel(UPDATE_CHANNEL_ID) == null) {
+                val channel = NotificationChannel(
+                    UPDATE_CHANNEL_ID,
+                    UPDATE_CHANNEL_NAME,
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Notifications when a new TaskBuddy update is available"
+                }
+                manager.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    fun showAppUpdateNotification(context: Context, update: com.example.data.model.AppUpdateInfo) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) return
+        }
+
+        ensureUpdateChannel(context)
+
+        val openAppIntent = Intent(context, com.example.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentPending = PendingIntent.getActivity(
+            context,
+            UPDATE_NOTIFICATION_ID,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val targetUrl = update.downloadUrl.trim().ifBlank {
+            "https://play.google.com/store/apps/details?id=${context.packageName}"
+        }
+        val updateIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(targetUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val updatePending = PendingIntent.getActivity(
+            context,
+            UPDATE_NOTIFICATION_ID + 1,
+            updateIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = androidx.core.app.NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+            .setSmallIcon(com.example.R.mipmap.ic_launcher_round)
+            .setContentTitle("TaskBuddy v${update.latestVersionName} Available")
+            .setContentText(update.releaseNotes)
+            .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(update.releaseNotes))
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(contentPending)
+            .addAction(0, "Update Now", updatePending)
+            .build()
+
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(UPDATE_NOTIFICATION_ID, notification)
+    }
 }

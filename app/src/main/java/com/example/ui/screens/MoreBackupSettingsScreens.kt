@@ -41,6 +41,8 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
@@ -52,6 +54,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -63,6 +68,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +88,7 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.example.BuildConfig
 import com.example.data.local.LocalBackupRecordEntity
+import com.example.data.local.ProfileExtras
 import com.example.data.local.UserProfileEntity
 import com.example.data.local.UserSettingsEntity
 import com.example.data.model.AppUpdateInfo
@@ -473,15 +480,17 @@ fun BackupExportScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsProfileScreen(
     profile: UserProfileEntity?,
+    profileExtras: ProfileExtras = ProfileExtras(),
     settings: UserSettingsEntity,
     syncSummary: SyncSummary,
     onUpdateTheme: (ThemeMode) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
     onUpdateReminderMinutes: (Int) -> Unit,
+    onUpdateProfile: (name: String, profession: String, gender: String, dateOfBirth: String) -> Unit = { _, _, _, _ -> },
     onSyncNow: () -> Unit,
     onClearLocalCache: (force: Boolean, onUnsyncedWarning: (String) -> Unit) -> Unit,
     onLogout: () -> Unit,
@@ -498,6 +507,7 @@ fun SettingsProfileScreen(
 
     var unsyncedCacheWarning by remember { mutableStateOf<String?>(null) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
     var deleteConfirmText by remember { mutableStateOf("") }
     var deleteConfirmedCheckbox by remember { mutableStateOf(false) }
 
@@ -541,7 +551,21 @@ fun SettingsProfileScreen(
                         .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Account Profile", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Account Profile", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                            TextButton(
+                                onClick = { showEditProfileDialog = true },
+                                modifier = Modifier.testTag("edit_profile_button")
+                            ) {
+                                Icon(Icons.Rounded.Edit, contentDescription = null, tint = ext.primaryAccent, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                FittedSingleLineText("Edit Profile", color = ext.primaryAccent)
+                            }
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
@@ -562,7 +586,7 @@ fun SettingsProfileScreen(
                                 }
                             }
                             Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = profile?.displayName ?: "Google User",
                                     style = MaterialTheme.typography.titleMedium,
@@ -577,8 +601,19 @@ fun SettingsProfileScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                profile?.createdAtMillis?.let {
-                                    Text("Member since ${DateUtils.formatShortDate(DateUtils.formatIso(it))}", style = MaterialTheme.typography.labelSmall, color = ext.secondaryText)
+                                val detailParts = listOfNotNull(
+                                    profileExtras.profession.takeIf { it.isNotBlank() },
+                                    profileExtras.gender.takeIf { it.isNotBlank() },
+                                    profileExtras.dateOfBirth.takeIf { it.isNotBlank() }?.let { "DOB: $it" }
+                                )
+                                if (detailParts.isNotEmpty()) {
+                                    Text(
+                                        text = detailParts.joinToString(" • "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ext.primaryAccent,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                                 Text(
                                     text = "Session persisted across app restarts",
@@ -586,6 +621,14 @@ fun SettingsProfileScreen(
                                     color = ext.success
                                 )
                             }
+                        }
+                        profile?.createdAtMillis?.let {
+                            Text(
+                                text = "Member since ${DateUtils.formatShortDate(DateUtils.formatIso(it))}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ext.secondaryText,
+                                modifier = Modifier.testTag("member_since_label")
+                            )
                         }
                         OutlinedButton(
                             onClick = onLogout,
@@ -739,14 +782,14 @@ fun SettingsProfileScreen(
                         .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("About Daily Task Manager", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        Text("About TaskBuddy", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
                         Text(
-                            text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Android Offline-First Edition",
+                            text = "Version ${BuildConfig.VERSION_NAME} • Android 7.0+ Compatible",
                             style = MaterialTheme.typography.bodySmall,
                             color = ext.secondaryText
                         )
                         Text(
-                            text = "Powered by Room SQLite, Jetpack Compose, and Firebase Cloud Sync.",
+                            text = "© TaskBuddy Productivity",
                             style = MaterialTheme.typography.bodySmall,
                             color = ext.secondaryText
                         )
@@ -771,18 +814,6 @@ fun SettingsProfileScreen(
                             Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             FittedSingleLineText(if (isCheckingUpdate) "Checking for Updates..." else "Check for Updates")
-                        }
-                        Surface(
-                            color = ext.secondaryBackground.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "Release Config: Bump versionCode & versionName in app/build.gradle.kts and update Firestore appConfig/android (latestVersionCode, latestVersionName, releaseNotes, downloadUrl).",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ext.secondaryText,
-                                modifier = Modifier.padding(10.dp)
-                            )
                         }
                     }
                 }
@@ -857,5 +888,173 @@ fun SettingsProfileScreen(
                 TextButton(onClick = { showDeleteAccountDialog = false }) { Text("Cancel") }
             }
         )
+    }
+
+    if (showEditProfileDialog) {
+        EditProfileDialog(
+            initialName = profile?.displayName ?: "",
+            initialProfession = profileExtras.profession,
+            initialGender = profileExtras.gender,
+            initialDob = profileExtras.dateOfBirth,
+            onSave = { name, profession, gender, dob ->
+                showEditProfileDialog = false
+                onUpdateProfile(name, profession, gender, dob)
+            },
+            onDismiss = { showEditProfileDialog = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun EditProfileDialog(
+    initialName: String,
+    initialProfession: String,
+    initialGender: String,
+    initialDob: String,
+    onSave: (name: String, profession: String, gender: String, dateOfBirth: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val ext = LocalExtendedColors.current
+    var name by remember { mutableStateOf(initialName) }
+    var profession by remember { mutableStateOf(initialProfession) }
+    var gender by remember { mutableStateOf(initialGender) }
+    var dob by remember { mutableStateOf(initialDob) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var showDobPicker by remember { mutableStateOf(false) }
+
+    val genderOptions = listOf("Male", "Female", "Non-binary", "Prefer not to say")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ext.cardBackground,
+        title = { Text("Edit Profile", color = ext.primaryText) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        nameError = null
+                    },
+                    label = { Text("Name") },
+                    isError = nameError != null,
+                    supportingText = nameError?.let { msg -> { Text(msg, color = ext.danger) } },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("edit_profile_name_input")
+                )
+
+                OutlinedTextField(
+                    value = profession,
+                    onValueChange = { profession = it },
+                    label = { Text("Profession / Occupation") },
+                    placeholder = { Text("e.g. Software Engineer, Designer") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("edit_profile_profession_input")
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Gender", style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        genderOptions.forEach { option ->
+                            FilterChip(
+                                selected = gender == option,
+                                onClick = { gender = if (gender == option) "" else option },
+                                label = { Text(option, maxLines = 1, softWrap = false) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ext.primaryAccent,
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = dob,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Date of Birth (Optional)") },
+                    placeholder = { Text("YYYY-MM-DD") },
+                    trailingIcon = {
+                        Row {
+                            if (dob.isNotBlank()) {
+                                IconButton(onClick = { dob = "" }) {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Clear date of birth", tint = ext.secondaryText)
+                                }
+                            }
+                            IconButton(onClick = { showDobPicker = true }) {
+                                Icon(Icons.Rounded.Event, contentDescription = "Select date of birth", tint = ext.primaryAccent)
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showDobPicker = true }
+                        .testTag("edit_profile_dob_input")
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val trimmed = name.trim()
+                    if (trimmed.isEmpty()) {
+                        nameError = "Name cannot be empty."
+                    } else {
+                        onSave(trimmed, profession.trim(), gender.trim(), dob.trim())
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent, contentColor = Color.White),
+                modifier = Modifier.testTag("save_profile_button")
+            ) {
+                FittedSingleLineText("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                FittedSingleLineText("Cancel", color = ext.secondaryText)
+            }
+        }
+    )
+
+    if (showDobPicker) {
+        val pickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDobPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            val utcIso = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+                                timeZone = java.util.TimeZone.getTimeZone("UTC")
+                            }.format(java.util.Date(millis))
+                            dob = utcIso
+                        }
+                        showDobPicker = false
+                    }
+                ) {
+                    Text("Select", color = ext.primaryAccent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDobPicker = false }) {
+                    Text("Cancel", color = ext.secondaryText)
+                }
+            }
+        ) {
+            DatePicker(state = pickerState)
+        }
     }
 }

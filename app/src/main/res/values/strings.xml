@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Aero Targets</string>
+    <string name="app_name">TaskBuddy</string>
     <string name="continue_with_google">Continue with Google</string>
-    <string name="onboarding_hero_desc">Aero Targets minimal productivity badge</string>
+    <string name="onboarding_hero_desc">TaskBuddy productivity badge</string>
     <string name="nav_home">Home</string>
     <string name="nav_tasks">Tasks</string>
     <string name="nav_calendar">Calendar</string>

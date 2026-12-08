@@ -71,6 +71,7 @@ import com.example.auth.authStateFlow
 import com.example.auth.signOut
 import com.example.data.backup.BackupManager
 import com.example.data.local.AppDatabase
+import com.example.data.local.ProfileExtrasPreferences
 import com.example.data.local.TaskEntity
 import com.example.data.model.ThemeMode
 import com.example.data.remote.FirestoreDataSource
@@ -94,6 +95,7 @@ import com.example.ui.screens.ProjectsScreen
 import com.example.ui.screens.ReportsScreen
 import com.example.ui.screens.SettingsProfileScreen
 import com.example.ui.screens.TaskEditorBottomSheet
+import com.example.ui.screens.TaskFilterTab
 import com.example.ui.screens.TasksScreen
 import com.example.ui.theme.DailyTaskManagerTheme
 import com.example.ui.theme.LocalExtendedColors
@@ -179,7 +181,8 @@ private fun AuthenticatedAppRoot(firebaseUser: FirebaseUser) {
                 val connectivity = ConnectivityObserver(app)
                 val repo = ProductivityRepository(app, db, remote, connectivity)
                 val backup = BackupManager(app, db, repo)
-                MainViewModel(repo, backup, uid, firebaseUser)
+                val profileExtrasPrefs = ProfileExtrasPreferences(app)
+                MainViewModel(repo, backup, profileExtrasPrefs, uid, firebaseUser)
             }
         }
     )
@@ -201,6 +204,7 @@ private fun MainAppShell(viewModel: MainViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
 
     val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val profileExtras by viewModel.profileExtras.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
@@ -221,6 +225,7 @@ private fun MainAppShell(viewModel: MainViewModel) {
     val isCheckingUpdate by viewModel.isCheckingUpdate.collectAsStateWithLifecycle()
 
     var currentTab by rememberSaveable { mutableStateOf(MainNavTab.HOME) }
+    var selectedTaskFilter by rememberSaveable { mutableStateOf(TaskFilterTab.ALL) }
     var moreSubScreen by rememberSaveable { mutableStateOf(MoreSubScreen.HUB) }
     var selectedProjectId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -394,6 +399,10 @@ private fun MainAppShell(viewModel: MainViewModel) {
                                         selectedProjectId = pid
                                         currentTab = MainNavTab.PROJECTS
                                     },
+                                    onOpenPreviousTasks = {
+                                        selectedTaskFilter = TaskFilterTab.PREVIOUS
+                                        currentTab = MainNavTab.TASKS
+                                    },
                                     availableUpdate = availableUpdate,
                                     onOpenUpdateDialog = { viewModel.openUpdateDialog() }
                                 )
@@ -401,6 +410,8 @@ private fun MainAppShell(viewModel: MainViewModel) {
                                 MainNavTab.TASKS -> TasksScreen(
                                     tasks = tasks,
                                     projects = projects,
+                                    selectedTab = selectedTaskFilter,
+                                    onSelectTab = { selectedTaskFilter = it },
                                     onAddTask = { openNewTaskEditor(DateUtils.todayIso()) },
                                     onEditTask = openEditTaskEditor,
                                     onToggleTask = { viewModel.toggleTask(it) },
@@ -489,11 +500,15 @@ private fun MainAppShell(viewModel: MainViewModel) {
                                     )
                                     MoreSubScreen.SETTINGS_PROFILE -> SettingsProfileScreen(
                                         profile = profile,
+                                        profileExtras = profileExtras,
                                         settings = settings,
                                         syncSummary = syncSummary,
                                         onUpdateTheme = { viewModel.updateTheme(it) },
                                         onToggleNotifications = { viewModel.updateNotificationsEnabled(it) },
                                         onUpdateReminderMinutes = { viewModel.updateDefaultReminderMinutes(it) },
+                                        onUpdateProfile = { name, profession, gender, dob ->
+                                            viewModel.updateUserProfile(name, profession, gender, dob)
+                                        },
                                         onSyncNow = { viewModel.syncNow() },
                                         onClearLocalCache = { force, onWarn -> viewModel.clearLocalCache(force, onWarn) },
                                         onLogout = { signOut(context, credentialManager, scope) },

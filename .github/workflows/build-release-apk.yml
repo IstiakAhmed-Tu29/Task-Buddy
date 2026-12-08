@@ -43,17 +43,17 @@ jobs:
       - name: Copy APK for release upload
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/AeroTargets-latest.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/TaskBuddy-latest.apk
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-latest
-          name: AERO TARGETS Latest Android Build
+          tag_name: v1.0.1-latest
+          name: TaskBuddy Latest Android Build
           body: |
-            Automated Android APK release for **AERO TARGETS**.
-            Download `AeroTargets-latest.apk` directly from the landing page or assets below.
-          files: dist/AeroTargets-latest.apk
+            Automated Android APK release for **TaskBuddy**.
+            Download `TaskBuddy-latest.apk` directly from the landing page or assets below.
+          files: dist/TaskBuddy-latest.apk
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
