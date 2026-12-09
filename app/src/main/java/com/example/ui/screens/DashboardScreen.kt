@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AssignmentTurnedIn
@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +56,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.ProjectEntity
@@ -343,51 +348,79 @@ fun DashboardScreen(
                 }
             }
 
-            // Today Task + Previous Tasks arrow navigation
+            // Today Task + Previous + New Task header actions
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    FittedSingleLineText(
+                        text = "Today Task",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ext.primaryText,
+                        minFontSize = 14.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+
                     Row(
-                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Today Task",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = ext.primaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Surface(
-                            onClick = onOpenPreviousTasks,
-                            color = ext.primaryAccent.copy(alpha = 0.14f),
-                            shape = CircleShape,
+                        Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .testTag("previous_tasks_button")
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClick = onOpenPreviousTasks
+                                )
+                                .semantics { contentDescription = "View previous tasks" }
+                                .testTag("previous_tasks_button"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = "View previous tasks",
-                                    tint = ext.primaryAccent,
-                                    modifier = Modifier.size(20.dp)
+                            Surface(
+                                color = ext.primaryAccent.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(999.dp),
+                                border = BorderStroke(1.dp, ext.primaryAccent.copy(alpha = 0.30f))
+                            ) {
+                                FittedSingleLineText(
+                                    text = "← Previous",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ext.primaryAccent,
+                                    minFontSize = 10.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                                 )
                             }
                         }
-                    }
-                    TextButton(onClick = onAddTask) {
-                        Text(
-                            text = "+ New Task",
-                            color = ext.primaryAccent,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClick = onAddTask
+                                )
+                                .semantics { contentDescription = "Add new task" }
+                                .testTag("dashboard_new_task_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                color = ext.primaryAccent,
+                                shape = RoundedCornerShape(999.dp)
+                            ) {
+                                FittedSingleLineText(
+                                    text = "+ New Task",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    minFontSize = 10.sp,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
