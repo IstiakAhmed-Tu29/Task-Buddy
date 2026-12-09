@@ -1049,15 +1049,9 @@
 
       (async function init() {
         const cfg = window.TASKBUDDY_CONFIG || {};
-        if (cfg.directApkUrl) {
-          setDownloadTargets(cfg.directApkUrl, "TaskBuddy.apk", cfg.version || null, null);
-          return;
-        }
-
-        const local = await findLocalApk();
-        if (local) {
-          setDownloadTargets(local.url, "TaskBuddy.apk", null, local.size);
-        }
+        (function init() {
+    setDownloadTargets("https://github.com/IstiakAhmed-Tu29/Task-Buddy/releases/download/V1.0.1/base.apk", "TaskBuddy.apk", null, null);
+})();
       })();
     })();
   </script>
