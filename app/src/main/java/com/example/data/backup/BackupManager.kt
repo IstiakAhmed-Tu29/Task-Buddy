@@ -17,7 +17,9 @@ import com.example.data.model.TaskPriority
 import com.example.data.model.TaskStatus
 import com.example.data.model.ThemeMode
 import com.example.data.model.sanitizeFirestoreId
+import com.example.R
 import com.example.data.sync.ProductivityRepository
+import com.example.i18n.localizedString
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -44,7 +46,7 @@ class BackupManager(
 
     fun suggestExportFileName(): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        return "TaskBuddy_Backup_$stamp.json"
+        return "Task_Buddy_Backup_$stamp.json"
     }
 
     suspend fun buildExportJson(userId: String): String {
@@ -61,7 +63,7 @@ class BackupManager(
 
         val root = JSONObject().apply {
             put("schemaVersion", 1)
-            put("appName", "TaskBuddy")
+            put("appName", "Task Buddy")
             put("exportedAtMillis", System.currentTimeMillis())
             put("userEmail", profile?.email ?: "")
             put("settings", settings?.let {
@@ -146,7 +148,7 @@ class BackupManager(
                 stream.write(json.toByteArray(Charsets.UTF_8))
                 stream.flush()
             } ?: return Result.failure(IllegalStateException("Unable to open destination file."))
-            Result.success("Exported backup successfully.")
+            Result.success(context.localizedString(R.string.msg_export_success))
         } catch (e: Exception) {
             Result.failure(e)
         }

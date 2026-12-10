@@ -29,6 +29,8 @@ import com.example.data.update.AppUpdateManager
 import com.example.notifications.ReminderScheduler
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.example.R
+import com.example.i18n.localizedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,16 +43,20 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
+
+class UnsyncedChangesException(message: String) : IllegalStateException(message)
 
 class ProductivityRepository(
     private val context: Context,
     private val db: AppDatabase,
     private val remote: FirestoreDataSource,
     val connectivityObserver: ConnectivityObserver,
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
+    private val authProvider: () -> FirebaseAuth = { FirebaseAuth.getInstance() }
 ) {
+    private val auth: FirebaseAuth by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { authProvider() }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncMutex = Mutex()
     private val _isSyncing = MutableStateFlow(false)
@@ -149,7 +155,7 @@ class ProductivityRepository(
             userId = uid,
             displayName = existingProfile?.displayName?.takeIf { it.isNotBlank() }
                 ?: firebaseUser.displayName?.takeIf { it.isNotBlank() }
-                ?: "TaskBuddy User",
+                ?: "Task Buddy User",
             email = firebaseUser.email ?: existingProfile?.email ?: "",
             photoUrl = firebaseUser.photoUrl?.toString() ?: existingProfile?.photoUrl,
             createdAtMillis = existingProfile?.createdAtMillis ?: now,
@@ -714,8 +720,8 @@ class ProductivityRepository(
 
     suspend fun syncNow(userId: String): Result<Unit> = syncMutex.withLock {
         if (!connectivityObserver.isOnline.value) {
-            _transientSyncError.value = "You are offline. Changes are safely saved locally and will sync automatically when connected."
-            return Result.failure(IllegalStateException("Offline"))
+            _transientSyncError.value = context.localizedString(R.string.msg_offline_changes_saved)
+            return Result.failure(IllegalStateException(context.localizedString(R.string.msg_sync_queued)))
         }
         val activeUid = auth.currentUser?.uid
         if (activeUid.isNullOrBlank() || activeUid != userId) {
@@ -1185,7 +1191,7 @@ class ProductivityRepository(
         val queue = db.syncQueueDao().getQueue(userId)
         if (queue.isNotEmpty() && !forceEvenIfUnsynced) {
             return Result.failure(
-                IllegalStateException("${queue.size} unsynchronized local change(s) are waiting to sync. Sync first or confirm cache clear.")
+                UnsyncedChangesException(context.localizedString(R.string.msg_unsynced_warning, queue.size))
             )
         }
         db.taskDao().getAllTasksIncludingDeleted(userId).forEach {
@@ -1225,7 +1231,7 @@ class ProductivityRepository(
 
     suspend fun checkForAppUpdate(): Result<AppUpdateInfo?> {
         if (!connectivityObserver.isOnline.value) {
-            return Result.failure(IllegalStateException("Offline — connect to the internet to check for updates."))
+            return Result.failure(IllegalStateException(context.localizedString(R.string.msg_offline_update_check)))
         }
         val remoteRes = remote.fetchLatestAppVersion()
         return remoteRes.map { cfg -> AppUpdateManager.evaluateUpdate(cfg) }

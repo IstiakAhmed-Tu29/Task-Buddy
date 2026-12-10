@@ -1,8 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +41,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.ProjectEntity
 import com.example.data.local.TaskEntity
@@ -73,6 +70,8 @@ import com.example.data.model.ProjectProgressInfo
 import com.example.data.model.ProjectStatus
 import com.example.data.model.SyncSummary
 import com.example.data.model.TaskStatus
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.tr
 import com.example.ui.DateUtils
 import com.example.ui.MonthlyReportStats
 import com.example.ui.components.AnimatedProgressRing
@@ -83,6 +82,7 @@ import com.example.ui.components.SyncStatusBanner
 import com.example.ui.components.TaskCardItem
 import com.example.ui.components.UpdateAvailableBanner
 import com.example.ui.theme.LocalExtendedColors
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +109,8 @@ fun DashboardScreen(
     onOpenUpdateDialog: () -> Unit = {}
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
+    val defaultUserLabel = tr(R.string.default_user_name)
     val todayIso = remember { DateUtils.todayIso() }
     val todaysTasks = remember(tasks, todayIso) { tasks.filter { it.dueDate == todayIso } }
     val completedToday = remember(todaysTasks) { todaysTasks.count { it.status == TaskStatus.COMPLETED.name } }
@@ -131,8 +133,6 @@ fun DashboardScreen(
 
     val recentJournals = remember(journals) { journals.take(4) }
     var showRemindersDialog by remember { mutableStateOf(false) }
-    var reveal by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { reveal = true }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -156,17 +156,17 @@ fun DashboardScreen(
                             .padding(end = 8.dp)
                     ) {
                         Text(
-                            text = DateUtils.formatDisplayDate(),
+                            text = DateUtils.formatDisplayDate(locale = locale),
                             style = MaterialTheme.typography.labelMedium,
                             color = ext.secondaryText
                         )
                         Spacer(Modifier.height(2.dp))
-                        val firstName = remember(profile?.displayName) {
+                        val firstName = remember(profile?.displayName, defaultUserLabel) {
                             profile?.displayName?.trim()
                                 ?.split(Regex("\\s+"))
                                 ?.firstOrNull()
                                 ?.takeIf { it.isNotBlank() }
-                                ?: "User"
+                                ?: defaultUserLabel
                         }
                         Text(
                             text = firstName,
@@ -187,7 +187,7 @@ fun DashboardScreen(
                         Box {
                             Icon(
                                 imageVector = Icons.Rounded.Notifications,
-                                contentDescription = "Upcoming reminders",
+                                contentDescription = tr(R.string.dashboard_reminders_desc),
                                 tint = ext.primaryText
                             )
                             if (scheduledReminders.isNotEmpty()) {
@@ -217,7 +217,7 @@ fun DashboardScreen(
                         if (!profile?.photoUrl.isNullOrBlank()) {
                             AsyncImage(
                                 model = profile?.photoUrl,
-                                contentDescription = "Profile photo",
+                                contentDescription = tr(R.string.dashboard_profile_photo_desc),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -252,12 +252,8 @@ fun DashboardScreen(
 
             // Hero Daily Summary Card with Progress Ring
             item {
-                AnimatedVisibility(
-                    visible = reveal,
-                    enter = fadeIn() + slideInVertically { it / 8 }
-                ) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
                         shape = RoundedCornerShape(24.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -287,7 +283,7 @@ fun DashboardScreen(
                                         size = 96.dp,
                                         strokeWidth = 10.dp,
                                         centerLabel = "${(progressFraction * 100).toInt()}%",
-                                        centerSubLabel = "TODAY"
+                                        centerSubLabel = tr(R.string.dashboard_today_ring_sub)
                                     )
                                     Spacer(Modifier.width(16.dp))
                                     Column(
@@ -295,15 +291,15 @@ fun DashboardScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "Daily Overview",
+                                            text = tr(R.string.dashboard_daily_overview),
                                             style = MaterialTheme.typography.titleLarge,
                                             color = ext.primaryText,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = if (todaysTasks.isEmpty()) "No tasks scheduled for today"
-                                            else "$completedToday of ${todaysTasks.size} tasks completed today",
+                                            text = if (todaysTasks.isEmpty()) tr(R.string.dashboard_no_tasks_today)
+                                            else tr(R.string.dashboard_tasks_completed_today, completedToday, todaysTasks.size),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = ext.secondaryText
                                         )
@@ -314,30 +310,32 @@ fun DashboardScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    StatBadge("Today", "${todaysTasks.size}", ext.primaryAccent, Modifier.weight(1f))
-                                    StatBadge("Done", "$completedToday", ext.success, Modifier.weight(1f))
-                                    StatBadge("Pending", "$pendingToday", ext.warning, Modifier.weight(1f))
+                                    StatBadge(tr(R.string.stat_today), "${todaysTasks.size}", ext.primaryAccent, Modifier.weight(1f))
+                                    StatBadge(tr(R.string.stat_done), "$completedToday", ext.success, Modifier.weight(1f))
+                                    StatBadge(tr(R.string.stat_pending), "$pendingToday", ext.warning, Modifier.weight(1f))
                                 }
 
+                                val monthName = DateUtils.formatMonthName(monthlyReport.year, monthlyReport.monthZeroBased, locale)
+                                val hoursFormatted = String.format(Locale.US, "%.1f", monthlyReport.totalJournalHours)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     MiniSummaryCard(
-                                        label = "Active Projects",
+                                        label = tr(R.string.stat_active_projects),
                                         value = "${activeProjects.size}",
                                         accent = ext.secondaryAccent,
                                         modifier = Modifier.weight(1f)
                                     )
                                     MiniSummaryCard(
-                                        label = "${monthlyReport.monthLabel.substringBefore(" ")} Rate",
+                                        label = tr(R.string.stat_month_rate, monthName),
                                         value = "${monthlyReport.completionPercent}%",
                                         accent = ext.primaryAccent,
                                         modifier = Modifier.weight(1f)
                                     )
                                     MiniSummaryCard(
-                                        label = "Journal Hrs",
-                                        value = String.format("%.1fh", monthlyReport.totalJournalHours),
+                                        label = tr(R.string.stat_journal_hrs),
+                                        value = tr(R.string.hours_short_format, hoursFormatted),
                                         accent = ext.success,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -346,7 +344,6 @@ fun DashboardScreen(
                         }
                     }
                 }
-            }
 
             // Today Task + Previous + New Task header actions
             item {
@@ -356,7 +353,7 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FittedSingleLineText(
-                        text = "Today Task",
+                        text = tr(R.string.dashboard_today_task),
                         style = MaterialTheme.typography.titleLarge,
                         color = ext.primaryText,
                         minFontSize = 14.sp,
@@ -367,6 +364,7 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val prevDesc = tr(R.string.dashboard_view_previous_desc)
                         Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
@@ -375,7 +373,7 @@ fun DashboardScreen(
                                     role = Role.Button,
                                     onClick = onOpenPreviousTasks
                                 )
-                                .semantics { contentDescription = "View previous tasks" }
+                                .semantics { contentDescription = prevDesc }
                                 .testTag("previous_tasks_button"),
                             contentAlignment = Alignment.Center
                         ) {
@@ -385,7 +383,7 @@ fun DashboardScreen(
                                 border = BorderStroke(1.dp, ext.primaryAccent.copy(alpha = 0.30f))
                             ) {
                                 FittedSingleLineText(
-                                    text = "← Previous",
+                                    text = tr(R.string.dashboard_previous_pill),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = ext.primaryAccent,
@@ -395,6 +393,7 @@ fun DashboardScreen(
                             }
                         }
 
+                        val newTaskDesc = tr(R.string.dashboard_add_new_task_desc)
                         Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
@@ -403,16 +402,19 @@ fun DashboardScreen(
                                     role = Role.Button,
                                     onClick = onAddTask
                                 )
-                                .semantics { contentDescription = "Add new task" }
+                                .semantics { contentDescription = newTaskDesc }
                                 .testTag("dashboard_new_task_button"),
                             contentAlignment = Alignment.Center
                         ) {
                             Surface(
-                                color = ext.primaryAccent,
-                                shape = RoundedCornerShape(999.dp)
+                                color = Color.Transparent,
+                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(ext.accentGradientBrush)
                             ) {
                                 FittedSingleLineText(
-                                    text = "+ New Task",
+                                    text = tr(R.string.dashboard_new_task_pill),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onPrimary,
@@ -429,9 +431,9 @@ fun DashboardScreen(
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.AssignmentTurnedIn,
-                        title = "No tasks scheduled for today",
-                        subtitle = "Create a task with priority, deadline, or reminder to stay on track.",
-                        actionLabel = "Add Today's Task",
+                        title = tr(R.string.dashboard_empty_today_title),
+                        subtitle = tr(R.string.dashboard_empty_today_subtitle),
+                        actionLabel = tr(R.string.dashboard_empty_today_action),
                         onAction = onAddTask
                     )
                 }
@@ -450,8 +452,8 @@ fun DashboardScreen(
             // Project Progress
             item {
                 SectionHeader(
-                    title = "Project Progress",
-                    actionText = "All Projects",
+                    title = tr(R.string.dashboard_project_progress),
+                    actionText = tr(R.string.dashboard_all_projects),
                     onAction = onOpenProjects
                 )
             }
@@ -460,9 +462,9 @@ fun DashboardScreen(
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.FolderSpecial,
-                        title = "No active long-term projects",
-                        subtitle = "Track multi-step goals with milestones and daily journals.",
-                        actionLabel = "Open Projects",
+                        title = tr(R.string.dashboard_no_active_projects_title),
+                        subtitle = tr(R.string.dashboard_no_active_projects_sub),
+                        actionLabel = tr(R.string.dashboard_open_projects),
                         onAction = onOpenProjects
                     )
                 }
@@ -522,7 +524,7 @@ fun DashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "$done / $total milestones",
+                                    text = tr(R.string.dashboard_milestones_ratio, done, total),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = ext.secondaryText,
                                     maxLines = 1,
@@ -532,7 +534,7 @@ fun DashboardScreen(
                                         .padding(end = 8.dp)
                                 )
                                 Text(
-                                    text = "Target ${DateUtils.formatShortDate(project.targetDate)}",
+                                    text = tr(R.string.dashboard_target_date, DateUtils.formatShortDate(project.targetDate, locale)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = ext.secondaryText,
                                     maxLines = 1,
@@ -547,7 +549,7 @@ fun DashboardScreen(
             // Upcoming Deadlines
             if (upcomingDeadlines.isNotEmpty()) {
                 item {
-                    SectionHeader(title = "Upcoming Deadlines", actionText = null, onAction = {})
+                    SectionHeader(title = tr(R.string.dashboard_upcoming_deadlines), actionText = null, onAction = {})
                 }
                 items(upcomingDeadlines, key = { "dl_${it.id}" }) { task ->
                     Card(
@@ -567,7 +569,7 @@ fun DashboardScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(task.title, style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
                                 Text(
-                                    text = "Due ${DateUtils.formatDateTime(task.deadlineMillis!!)}",
+                                    text = tr(R.string.dashboard_due_at, DateUtils.formatDateTime(task.deadlineMillis!!, locale)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = ext.warning
                                 )
@@ -580,7 +582,7 @@ fun DashboardScreen(
             // Recent Activities
             if (recentJournals.isNotEmpty()) {
                 item {
-                    SectionHeader(title = "Recent Activities", actionText = null, onAction = {})
+                    SectionHeader(title = tr(R.string.dashboard_recent_activities), actionText = null, onAction = {})
                 }
                 items(recentJournals, key = { "act_${it.id}" }) { entry ->
                     Card(
@@ -598,7 +600,7 @@ fun DashboardScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = projectNames[entry.projectId] ?: "Project Log",
+                                    text = projectNames[entry.projectId] ?: tr(R.string.dashboard_project_log),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = ext.primaryAccent
                                 )
@@ -609,8 +611,9 @@ fun DashboardScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                val hoursStr = if (entry.hoursSpent % 1.0 == 0.0) entry.hoursSpent.toInt().toString() else String.format(Locale.US, "%.1f", entry.hoursSpent)
                                 Text(
-                                    text = "${DateUtils.formatShortDate(entry.activityDate)} • ${entry.hoursSpent}h",
+                                    text = "${DateUtils.formatShortDate(entry.activityDate, locale)} • ${tr(R.string.hours_short_format, hoursStr)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = ext.secondaryText
                                 )
@@ -628,11 +631,11 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = { showRemindersDialog = false },
             containerColor = ext.cardBackground,
-            title = { Text("Scheduled Reminders", color = ext.primaryText) },
+            title = { Text(tr(R.string.dashboard_scheduled_reminders), color = ext.primaryText) },
             text = {
                 if (scheduledReminders.isEmpty()) {
                     Text(
-                        "No upcoming task reminders scheduled. Edit any task to set a reminder.",
+                        tr(R.string.dashboard_no_reminders),
                         color = ext.secondaryText
                     )
                 } else {
@@ -644,7 +647,7 @@ fun DashboardScreen(
                                 Column {
                                     Text(t.title, style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
                                     Text(
-                                        DateUtils.formatDateTime(t.reminderAtMillis!!),
+                                        DateUtils.formatDateTime(t.reminderAtMillis!!, locale),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = ext.secondaryText
                                     )
@@ -656,7 +659,7 @@ fun DashboardScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showRemindersDialog = false }) {
-                    Text("Close", color = ext.primaryAccent)
+                    Text(tr(R.string.action_close), color = ext.primaryAccent)
                 }
             }
         )

@@ -8,8 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import com.example.R
 import com.example.data.local.TaskEntity
 import com.example.data.model.TaskStatus
+import com.example.i18n.localizedString
 
 object ReminderScheduler {
     const val CHANNEL_ID = "daily_task_reminders"
@@ -30,10 +32,10 @@ object ReminderScheduler {
             if (manager.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    CHANNEL_NAME,
+                    context.localizedString(R.string.notif_channel_reminders),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Scheduled reminders for your tasks and deadlines"
+                    description = context.localizedString(R.string.settings_notif_enabled_desc)
                     enableVibration(true)
                 }
                 manager.createNotificationChannel(channel)
@@ -109,10 +111,10 @@ object ReminderScheduler {
             if (manager.getNotificationChannel(UPDATE_CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     UPDATE_CHANNEL_ID,
-                    UPDATE_CHANNEL_NAME,
+                    context.localizedString(R.string.notif_channel_updates),
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Notifications when a new TaskBuddy update is available"
+                    description = context.localizedString(R.string.notif_channel_updates)
                 }
                 manager.createNotificationChannel(channel)
             }
@@ -155,13 +157,13 @@ object ReminderScheduler {
 
         val notification = androidx.core.app.NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
             .setSmallIcon(com.example.R.mipmap.ic_launcher_round)
-            .setContentTitle("TaskBuddy v${update.latestVersionName} Available")
+            .setContentTitle(context.localizedString(R.string.notif_update_title, update.latestVersionName))
             .setContentText(update.releaseNotes)
             .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(update.releaseNotes))
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(contentPending)
-            .addAction(0, "Update Now", updatePending)
+            .addAction(0, context.localizedString(R.string.update_now_btn), updatePending)
             .build()
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

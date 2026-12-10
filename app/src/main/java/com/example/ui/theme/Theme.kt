@@ -29,7 +29,21 @@ data class ExtendedColors(
     val primaryText: Color,
     val secondaryText: Color,
     val borderSubtle: Color
-)
+) {
+    val accentGradientBrush: androidx.compose.ui.graphics.Brush
+        get() = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            colors = listOf(primaryAccent, secondaryAccent)
+        )
+
+    val subtleBorderGradientBrush: androidx.compose.ui.graphics.Brush
+        get() = androidx.compose.ui.graphics.Brush.linearGradient(
+            colors = listOf(
+                primaryAccent.copy(alpha = if (isDark) 0.48f else 0.30f),
+                secondaryAccent.copy(alpha = if (isDark) 0.28f else 0.18f),
+                borderSubtle
+            )
+        )
+}
 
 private val DarkExtended = ExtendedColors(
     isDark = true,

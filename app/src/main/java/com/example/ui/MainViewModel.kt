@@ -1,8 +1,10 @@
 package com.example.ui
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.backup.BackupManager
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.LocalBackupRecordEntity
@@ -21,7 +23,10 @@ import com.example.data.model.SyncSummary
 import com.example.data.model.TaskPriority
 import com.example.data.model.ThemeMode
 import com.example.data.sync.ProductivityRepository
+import com.example.data.sync.UnsyncedChangesException
+import com.example.i18n.localizedString
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,6 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainViewModel(
+    private val appContext: Context,
     private val repository: ProductivityRepository,
     private val backupManager: BackupManager,
     private val profileExtrasPrefs: ProfileExtrasPreferences,
@@ -114,7 +120,7 @@ class MainViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000L),
-        MonthlyReportStats(DateUtils.formatMonthYear(2026, 11), 0, 0, 0, "No completions yet", 0, 0, 0, 0.0, 0)
+        MonthlyReportStats(DateUtils.formatMonthYear(2026, 11), 0, 0, 0, "", 0, 0, 0, 0.0, 0)
     )
 
     private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
@@ -130,14 +136,14 @@ class MainViewModel(
 
     init {
         if (firebaseUser != null) {
-            viewModelScope.launch {
+            viewModelScope.launch(Dispatchers.IO) {
                 val res = repository.ensureUserInitialized(firebaseUser)
                 if (res.getOrNull() == true) {
-                    _events.tryEmit("Restored your tasks and projects from cloud backup.")
+                    _events.tryEmit(appContext.localizedString(R.string.msg_restored_cloud_backup))
                 }
             }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.connectivityObserver.isOnline
                 .filter { it }
                 .collect {
@@ -165,10 +171,10 @@ class MainViewModel(
                         }
                     }
                 } else if (manual) {
-                    _events.tryEmit("You're on the latest version.")
+                    _events.tryEmit(appContext.localizedString(R.string.msg_latest_version))
                 }
             } else if (manual) {
-                _events.tryEmit(res.exceptionOrNull()?.message ?: "Offline — connect to internet to check for updates.")
+                _events.tryEmit(res.exceptionOrNull()?.message ?: appContext.localizedString(R.string.msg_offline_update_check))
             }
         }
     }
@@ -181,7 +187,7 @@ class MainViewModel(
     ) {
         val cleanName = displayName.trim()
         if (cleanName.isEmpty()) {
-            _events.tryEmit("Please enter your name.")
+            _events.tryEmit(appContext.localizedString(R.string.msg_enter_name))
             return
         }
         viewModelScope.launch {
@@ -194,7 +200,7 @@ class MainViewModel(
                     dateOfBirth = dateOfBirth.trim()
                 )
             )
-            _events.tryEmit("Profile updated.")
+            _events.tryEmit(appContext.localizedString(R.string.msg_profile_updated))
         }
     }
 
@@ -214,9 +220,9 @@ class MainViewModel(
             val res = repository.syncNow(currentUserId)
             _isRefreshing.value = false
             if (res.isSuccess) {
-                _events.tryEmit("All data synchronized with cloud.")
+                _events.tryEmit(appContext.localizedString(R.string.msg_sync_success))
             } else {
-                _events.tryEmit(res.exceptionOrNull()?.message ?: "Sync queued for when internet is available.")
+                _events.tryEmit(res.exceptionOrNull()?.message ?: appContext.localizedString(R.string.msg_sync_queued))
             }
         }
     }
@@ -246,9 +252,9 @@ class MainViewModel(
                 markCompleted = markCompleted
             )
             val msg = when {
-                markCompleted == true -> "Task updated & marked completed"
-                existingId == null -> "Task saved"
-                else -> "Task updated"
+                markCompleted == true -> appContext.localizedString(R.string.msg_task_updated_completed)
+                existingId == null -> appContext.localizedString(R.string.msg_task_saved)
+                else -> appContext.localizedString(R.string.msg_task_updated)
             }
             _events.tryEmit(msg)
         }
@@ -263,7 +269,7 @@ class MainViewModel(
     fun deleteTask(taskId: String) {
         viewModelScope.launch {
             repository.deleteTask(currentUserId, taskId)
-            _events.tryEmit("Task deleted")
+            _events.tryEmit(appContext.localizedString(R.string.msg_task_deleted))
         }
     }
 
@@ -287,28 +293,37 @@ class MainViewModel(
                 status = status,
                 colorHex = colorHex
             )
-            _events.tryEmit(if (existingId == null) "Project created" else "Project updated")
+            _events.tryEmit(
+                appContext.localizedString(
+                    if (existingId == null) R.string.msg_project_created else R.string.msg_project_updated
+                )
+            )
         }
     }
 
     fun setProjectStatus(projectId: String, status: ProjectStatus) {
         viewModelScope.launch {
             repository.setProjectStatus(currentUserId, projectId, status)
-            _events.tryEmit("Project marked ${status.label.lowercase()}")
+            val statusLabel = appContext.localizedString(status.labelRes)
+            _events.tryEmit(appContext.localizedString(R.string.msg_project_status_changed, statusLabel))
         }
     }
 
     fun deleteProject(projectId: String) {
         viewModelScope.launch {
             repository.deleteProject(currentUserId, projectId)
-            _events.tryEmit("Project deleted")
+            _events.tryEmit(appContext.localizedString(R.string.msg_project_deleted))
         }
     }
 
     fun saveMilestone(projectId: String, existingId: String?, title: String, description: String) {
         viewModelScope.launch {
             repository.saveMilestone(currentUserId, projectId, existingId, title, description)
-            _events.tryEmit(if (existingId == null) "Milestone added" else "Milestone updated")
+            _events.tryEmit(
+                appContext.localizedString(
+                    if (existingId == null) R.string.msg_milestone_added else R.string.msg_milestone_updated
+                )
+            )
         }
     }
 
@@ -321,7 +336,7 @@ class MainViewModel(
     fun deleteMilestone(milestoneId: String) {
         viewModelScope.launch {
             repository.deleteMilestone(currentUserId, milestoneId)
-            _events.tryEmit("Milestone deleted")
+            _events.tryEmit(appContext.localizedString(R.string.msg_milestone_deleted))
         }
     }
 
@@ -345,14 +360,18 @@ class MainViewModel(
                 notes = notes,
                 blockers = blockers
             )
-            _events.tryEmit(if (existingId == null) "Journal entry saved" else "Journal entry updated")
+            _events.tryEmit(
+                appContext.localizedString(
+                    if (existingId == null) R.string.msg_journal_saved else R.string.msg_journal_updated
+                )
+            )
         }
     }
 
     fun deleteJournal(entryId: String) {
         viewModelScope.launch {
             repository.deleteJournal(currentUserId, entryId)
-            _events.tryEmit("Journal entry deleted")
+            _events.tryEmit(appContext.localizedString(R.string.msg_journal_deleted))
         }
     }
 
@@ -365,7 +384,11 @@ class MainViewModel(
     fun updateNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.updateSettings(currentUserId, notificationsEnabled = enabled)
-            _events.tryEmit(if (enabled) "Reminders enabled" else "Reminders paused")
+            _events.tryEmit(
+                appContext.localizedString(
+                    if (enabled) R.string.msg_reminders_enabled else R.string.msg_reminders_paused
+                )
+            )
         }
     }
 
@@ -378,7 +401,11 @@ class MainViewModel(
     fun resolveConflict(conflictId: String, keepLocal: Boolean) {
         viewModelScope.launch {
             repository.resolveConflict(currentUserId, conflictId, keepLocal)
-            _events.tryEmit(if (keepLocal) "Kept local version and queued sync." else "Restored cloud version.")
+            _events.tryEmit(
+                appContext.localizedString(
+                    if (keepLocal) R.string.msg_conflict_kept_local else R.string.msg_conflict_used_cloud
+                )
+            )
         }
     }
 
@@ -403,7 +430,7 @@ class MainViewModel(
     fun exportToUri(uri: Uri) {
         viewModelScope.launch {
             val res = backupManager.exportToUri(currentUserId, uri)
-            _events.tryEmit(res.getOrElse { it.localizedMessage ?: "Export failed" })
+            _events.tryEmit(res.getOrElse { it.localizedMessage ?: appContext.localizedString(R.string.msg_export_failed) })
         }
     }
 
@@ -412,9 +439,9 @@ class MainViewModel(
             val res = backupManager.createLocalBackupFile(currentUserId)
             if (res.isSuccess) {
                 val rec = res.getOrThrow()
-                _events.tryEmit("Created local backup: ${rec.fileName} (${rec.itemCount} items)")
+                _events.tryEmit(appContext.localizedString(R.string.msg_local_backup_created, rec.fileName, rec.itemCount))
             } else {
-                _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: "Failed to create local backup")
+                _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: appContext.localizedString(R.string.msg_local_backup_failed))
             }
         }
     }
@@ -422,7 +449,7 @@ class MainViewModel(
     fun deleteLocalBackup(record: LocalBackupRecordEntity) {
         viewModelScope.launch {
             backupManager.deleteLocalBackupFile(record)
-            _events.tryEmit("Deleted local backup file (cloud data untouched).")
+            _events.tryEmit(appContext.localizedString(R.string.msg_local_backup_deleted))
         }
     }
 
@@ -430,14 +457,14 @@ class MainViewModel(
         viewModelScope.launch {
             val textRes = backupManager.readUriText(uri)
             if (textRes.isFailure) {
-                _events.tryEmit(textRes.exceptionOrNull()?.localizedMessage ?: "Unable to read file")
+                _events.tryEmit(textRes.exceptionOrNull()?.localizedMessage ?: appContext.localizedString(R.string.msg_read_file_error))
                 return@launch
             }
             val restoreRes = backupManager.restoreFromBackupJson(currentUserId, textRes.getOrThrow())
             if (restoreRes.isSuccess) {
-                _events.tryEmit("Restored ${restoreRes.getOrThrow()} items (safety copy saved).")
+                _events.tryEmit(appContext.localizedString(R.string.msg_restored_items, restoreRes.getOrThrow()))
             } else {
-                _events.tryEmit(restoreRes.exceptionOrNull()?.localizedMessage ?: "Invalid backup file")
+                _events.tryEmit(restoreRes.exceptionOrNull()?.localizedMessage ?: appContext.localizedString(R.string.msg_invalid_backup))
             }
         }
     }
@@ -446,9 +473,9 @@ class MainViewModel(
         viewModelScope.launch {
             val res = backupManager.restoreFromLocalBackupFile(currentUserId, record)
             if (res.isSuccess) {
-                _events.tryEmit("Restored ${res.getOrThrow()} items from ${record.fileName}")
+                _events.tryEmit(appContext.localizedString(R.string.msg_restored_from_file, res.getOrThrow(), record.fileName))
             } else {
-                _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: "Failed to restore backup")
+                _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: appContext.localizedString(R.string.msg_restore_failed))
             }
         }
     }
@@ -457,10 +484,11 @@ class MainViewModel(
         viewModelScope.launch {
             val res = repository.clearLocalCache(currentUserId, forceEvenIfUnsynced)
             if (res.isSuccess) {
-                _events.tryEmit("Local cache refreshed from cloud.")
+                _events.tryEmit(appContext.localizedString(R.string.msg_cache_refreshed))
             } else {
-                val msg = res.exceptionOrNull()?.message ?: "Cache clear failed"
-                if (msg.contains("unsynchronized", ignoreCase = true)) {
+                val ex = res.exceptionOrNull()
+                val msg = ex?.message ?: appContext.localizedString(R.string.msg_cache_clear_failed)
+                if (ex is UnsyncedChangesException) {
                     onUnsyncedWarning(msg)
                 } else {
                     _events.tryEmit(msg)
@@ -475,7 +503,7 @@ class MainViewModel(
             if (res.isSuccess) {
                 onComplete()
             } else {
-                _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: "Failed to delete cloud account data.")
+                _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: appContext.localizedString(R.string.msg_delete_cloud_failed))
             }
         }
     }

@@ -6,10 +6,12 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.IgnoreExtraProperties
 
-enum class TaskPriority(val label: String, val sortRank: Int) {
-    HIGH("High", 0),
-    NORMAL("Normal", 1),
-    LOW("Low", 2);
+import com.example.R
+
+enum class TaskPriority(val label: String, val labelRes: Int, val sortRank: Int) {
+    HIGH("High", R.string.priority_high, 0),
+    NORMAL("Normal", R.string.priority_normal, 1),
+    LOW("Low", R.string.priority_low, 2);
 
     companion object {
         fun fromRaw(raw: String?): TaskPriority =
@@ -17,9 +19,9 @@ enum class TaskPriority(val label: String, val sortRank: Int) {
     }
 }
 
-enum class TaskStatus(val label: String) {
-    PENDING("Pending"),
-    COMPLETED("Completed");
+enum class TaskStatus(val label: String, val labelRes: Int) {
+    PENDING("Pending", R.string.status_pending),
+    COMPLETED("Completed", R.string.status_completed);
 
     companion object {
         fun fromRaw(raw: String?): TaskStatus =
@@ -27,10 +29,10 @@ enum class TaskStatus(val label: String) {
     }
 }
 
-enum class ProjectStatus(val label: String) {
-    ACTIVE("Active"),
-    COMPLETED("Completed"),
-    ARCHIVED("Archived");
+enum class ProjectStatus(val label: String, val labelRes: Int) {
+    ACTIVE("Active", R.string.project_status_active),
+    COMPLETED("Completed", R.string.project_status_completed),
+    ARCHIVED("Archived", R.string.project_status_archived);
 
     companion object {
         fun fromRaw(raw: String?): ProjectStatus =
@@ -38,10 +40,10 @@ enum class ProjectStatus(val label: String) {
     }
 }
 
-enum class ThemeMode(val label: String) {
-    DARK("Dark Mode"),
-    LIGHT("Light Mode"),
-    SYSTEM("System Default");
+enum class ThemeMode(val label: String, val labelRes: Int) {
+    DARK("Dark Mode", R.string.theme_dark),
+    LIGHT("Light Mode", R.string.theme_light),
+    SYSTEM("System Default", R.string.theme_system);
 
     companion object {
         fun fromRaw(raw: String?): ThemeMode =

@@ -67,11 +67,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.R
 import com.example.data.local.ProjectEntity
 import com.example.data.local.TaskEntity
 import com.example.data.model.TaskNoteCodec
 import com.example.data.model.TaskPriority
 import com.example.data.model.TaskStatus
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.tr
 import com.example.ui.DateUtils
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.FittedSingleLineText
@@ -79,13 +82,13 @@ import com.example.ui.components.TaskCardItem
 import com.example.ui.theme.LocalExtendedColors
 import java.util.Calendar
 
-enum class TaskFilterTab(val label: String) {
-    ALL("All"),
-    TODAY("Today"),
-    PREVIOUS("Previous"),
-    OVERDUE("Overdue"),
-    UPCOMING("Upcoming"),
-    COMPLETED("Done")
+enum class TaskFilterTab(val labelRes: Int) {
+    ALL(R.string.filter_all),
+    TODAY(R.string.filter_today),
+    PREVIOUS(R.string.filter_previous),
+    OVERDUE(R.string.filter_overdue),
+    UPCOMING(R.string.filter_upcoming),
+    COMPLETED(R.string.filter_done)
 }
 
 @Composable
@@ -144,13 +147,13 @@ fun TasksScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Tasks",
+                    text = tr(R.string.tasks_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = ext.primaryText,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "${tasks.count { it.status == TaskStatus.PENDING.name }} pending",
+                    text = tr(R.string.tasks_pending_count, tasks.count { it.status == TaskStatus.PENDING.name }),
                     style = MaterialTheme.typography.labelLarge,
                     color = ext.primaryAccent,
                     maxLines = 1,
@@ -161,12 +164,12 @@ fun TasksScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search tasks...") },
+                placeholder = { Text(tr(R.string.tasks_search_placeholder)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                            Icon(Icons.Rounded.Close, contentDescription = tr(R.string.tasks_clear_search))
                         }
                     }
                 },
@@ -185,7 +188,7 @@ fun TasksScreen(
                     FilterChip(
                         selected = selectedTab == tab,
                         onClick = { onSelectTab(tab) },
-                        label = { Text(tab.label, maxLines = 1, softWrap = false) },
+                        label = { Text(tr(tab.labelRes), maxLines = 1, softWrap = false) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = ext.primaryAccent,
                             selectedLabelColor = Color.White
@@ -202,13 +205,13 @@ fun TasksScreen(
                 FilterChip(
                     selected = selectedPriority == null,
                     onClick = { selectedPriority = null },
-                    label = { Text("All Priorities", maxLines = 1, softWrap = false) }
+                    label = { Text(tr(R.string.filter_all_priorities), maxLines = 1, softWrap = false) }
                 )
                 TaskPriority.entries.forEach { prio ->
                     FilterChip(
                         selected = selectedPriority == prio,
                         onClick = { selectedPriority = if (selectedPriority == prio) null else prio },
-                        label = { Text(prio.label, maxLines = 1, softWrap = false) }
+                        label = { Text(tr(prio.labelRes), maxLines = 1, softWrap = false) }
                     )
                 }
             }
@@ -223,9 +226,9 @@ fun TasksScreen(
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.CheckCircleOutline,
-                        title = "No matching tasks",
-                        subtitle = "Create a new task or adjust your filters.",
-                        actionLabel = "Create Task",
+                        title = tr(R.string.tasks_empty_title),
+                        subtitle = tr(R.string.tasks_empty_subtitle),
+                        actionLabel = tr(R.string.tasks_empty_action),
                         onAction = onAddTask
                     )
                 }
@@ -265,6 +268,7 @@ fun TaskEditorBottomSheet(
 ) {
     val ext = LocalExtendedColors.current
     val context = LocalContext.current
+    val locale = LocalAppLocale.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val initialSplit = remember(existingTask?.id, existingTask?.description) {
@@ -289,13 +293,16 @@ fun TaskEditorBottomSheet(
     var showReminderTimePicker by remember { mutableStateOf(false) }
     var projectDropdownExpanded by remember { mutableStateOf(false) }
 
+    val permDeniedMsg = tr(R.string.task_perm_denied_warn)
+    val emptyTitleMsg = tr(R.string.error_empty_title)
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
             showReminderTimePicker = true
         } else {
-            validationError = "Notification permission denied. Reminder will be saved, but OS notifications require permission."
+            validationError = permDeniedMsg
             showReminderTimePicker = true
         }
     }
@@ -313,7 +320,7 @@ fun TaskEditorBottomSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = if (existingTask == null) "New Task" else "Edit Task",
+                text = if (existingTask == null) tr(R.string.task_new_title) else tr(R.string.task_edit_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = ext.primaryText
             )
@@ -324,7 +331,7 @@ fun TaskEditorBottomSheet(
                     title = it
                     validationError = null
                 },
-                label = { Text("Task Title *") },
+                label = { Text(tr(R.string.task_title_label)) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -335,7 +342,7 @@ fun TaskEditorBottomSheet(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Description") },
+                label = { Text(tr(R.string.task_description_label)) },
                 minLines = 2,
                 maxLines = 4,
                 shape = RoundedCornerShape(14.dp),
@@ -355,12 +362,15 @@ fun TaskEditorBottomSheet(
                 ) {
                     Icon(Icons.Rounded.Event, contentDescription = null, tint = ext.primaryAccent)
                     Spacer(Modifier.width(6.dp))
-                    FittedSingleLineText("Date: ${DateUtils.formatShortDate(dueDate)}", color = ext.primaryText)
+                    FittedSingleLineText(
+                        tr(R.string.task_date_prefix, DateUtils.formatShortDate(dueDate, locale)),
+                        color = ext.primaryText
+                    )
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Priority", style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
+                Text(tr(R.string.task_priority_label), style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -369,7 +379,7 @@ fun TaskEditorBottomSheet(
                         FilterChip(
                             selected = priority == p,
                             onClick = { priority = p },
-                            label = { Text(p.label, maxLines = 1, softWrap = false) },
+                            label = { Text(tr(p.labelRes), maxLines = 1, softWrap = false) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = ext.primaryAccent,
                                 selectedLabelColor = Color.White
@@ -385,13 +395,14 @@ fun TaskEditorBottomSheet(
                     expanded = projectDropdownExpanded,
                     onExpandedChange = { projectDropdownExpanded = !projectDropdownExpanded }
                 ) {
-                    val selectedName = projects.firstOrNull { it.id == selectedProjectId }?.name ?: "None (Standalone Task)"
+                    val selectedName = projects.firstOrNull { it.id == selectedProjectId }?.name
+                        ?: tr(R.string.task_none_standalone)
                     OutlinedTextField(
                         value = selectedName,
                         onValueChange = {},
                         readOnly = true,
                         singleLine = true,
-                        label = { Text("Link to Project (Optional)") },
+                        label = { Text(tr(R.string.task_link_project_label)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = projectDropdownExpanded) },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
@@ -403,7 +414,7 @@ fun TaskEditorBottomSheet(
                         onDismissRequest = { projectDropdownExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("None (Standalone Task)") },
+                            text = { Text(tr(R.string.task_none_standalone)) },
                             onClick = {
                                 selectedProjectId = null
                                 projectDropdownExpanded = false
@@ -429,9 +440,10 @@ fun TaskEditorBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text("Deadline", style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
+                    Text(tr(R.string.task_deadline_label), style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
                     Text(
-                        text = if (hasDeadline && deadlineMillis != null) DateUtils.formatDateTime(deadlineMillis!!) else "No deadline set",
+                        text = if (hasDeadline && deadlineMillis != null) DateUtils.formatDateTime(deadlineMillis!!, locale)
+                        else tr(R.string.task_no_deadline),
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.secondaryText
                     )
@@ -439,7 +451,7 @@ fun TaskEditorBottomSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (hasDeadline) {
                         TextButton(onClick = { showDeadlineDatePicker = true }) {
-                            Text("Change", color = ext.primaryAccent, maxLines = 1, softWrap = false)
+                            Text(tr(R.string.task_change), color = ext.primaryAccent, maxLines = 1, softWrap = false)
                         }
                     }
                     Switch(
@@ -464,9 +476,10 @@ fun TaskEditorBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text("Reminder Notification", style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
+                    Text(tr(R.string.task_reminder_notification), style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
                     Text(
-                        text = if (hasReminder && reminderMillis != null) DateUtils.formatDateTime(reminderMillis!!) else "No reminder scheduled",
+                        text = if (hasReminder && reminderMillis != null) DateUtils.formatDateTime(reminderMillis!!, locale)
+                        else tr(R.string.task_no_reminder),
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.secondaryText
                     )
@@ -476,7 +489,7 @@ fun TaskEditorBottomSheet(
                         TextButton(onClick = { showReminderTimePicker = true }) {
                             Icon(Icons.Rounded.Alarm, contentDescription = null, tint = ext.primaryAccent)
                             Spacer(Modifier.width(4.dp))
-                            Text("Time", color = ext.primaryAccent, maxLines = 1, softWrap = false)
+                            Text(tr(R.string.task_time), color = ext.primaryAccent, maxLines = 1, softWrap = false)
                         }
                     }
                     Switch(
@@ -515,12 +528,12 @@ fun TaskEditorBottomSheet(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    FittedSingleLineText("Cancel")
+                    FittedSingleLineText(tr(R.string.action_cancel))
                 }
                 Button(
                     onClick = {
                         if (title.trim().isBlank()) {
-                            validationError = "Please enter a task title."
+                            validationError = emptyTitleMsg
                             return@Button
                         }
                         if (existingTask == null) {
@@ -546,7 +559,7 @@ fun TaskEditorBottomSheet(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent)
                 ) {
-                    FittedSingleLineText(if (existingTask == null) "Save Task" else "Update Task")
+                    FittedSingleLineText(if (existingTask == null) tr(R.string.task_save) else tr(R.string.task_update))
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -558,20 +571,20 @@ fun TaskEditorBottomSheet(
             onDismissRequest = { showUpdateConfirmPopup = false },
             containerColor = ext.cardBackground,
             title = {
-                Text("Update Task", color = ext.primaryText)
+                Text(tr(R.string.task_update), color = ext.primaryText)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Add an optional note or mark this task as completed.",
+                        text = tr(R.string.task_update_popup_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.secondaryText
                     )
                     OutlinedTextField(
                         value = taskNote,
                         onValueChange = { taskNote = it },
-                        label = { Text("Task Note (Optional)") },
-                        placeholder = { Text("Add a note related to this task...") },
+                        label = { Text(tr(R.string.task_note_label)) },
+                        placeholder = { Text(tr(R.string.task_note_placeholder)) },
                         minLines = 2,
                         maxLines = 4,
                         shape = RoundedCornerShape(14.dp),
@@ -606,7 +619,7 @@ fun TaskEditorBottomSheet(
                     ) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        FittedSingleLineText("Task Completed")
+                        FittedSingleLineText(tr(R.string.task_completed_button))
                     }
                 }
             },
@@ -633,7 +646,7 @@ fun TaskEditorBottomSheet(
                     ),
                     modifier = Modifier.testTag("popup_confirm_update_button")
                 ) {
-                    Text("Save Update", maxLines = 1, softWrap = false)
+                    Text(tr(R.string.task_save_update), maxLines = 1, softWrap = false)
                 }
             },
             dismissButton = {
@@ -641,7 +654,7 @@ fun TaskEditorBottomSheet(
                     onClick = { showUpdateConfirmPopup = false },
                     modifier = Modifier.testTag("popup_cancel_update_button")
                 ) {
-                    Text("Back", color = ext.secondaryText, maxLines = 1, softWrap = false)
+                    Text(tr(R.string.action_back), color = ext.secondaryText, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -656,10 +669,10 @@ fun TaskEditorBottomSheet(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { dueDate = DateUtils.formatIso(it) }
                     showDueDatePicker = false
-                }) { Text("OK") }
+                }) { Text(tr(R.string.action_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDueDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDueDatePicker = false }) { Text(tr(R.string.action_cancel)) }
             }
         ) {
             DatePicker(state = state)
@@ -677,10 +690,10 @@ fun TaskEditorBottomSheet(
                         deadlineMillis = DateUtils.combineDateAndTime(iso, 17, 0)
                     }
                     showDeadlineDatePicker = false
-                }) { Text("OK") }
+                }) { Text(tr(R.string.action_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeadlineDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeadlineDatePicker = false }) { Text(tr(R.string.action_cancel)) }
             }
         ) {
             DatePicker(state = state)
@@ -698,16 +711,16 @@ fun TaskEditorBottomSheet(
         AlertDialog(
             onDismissRequest = { showReminderTimePicker = false },
             containerColor = ext.cardBackground,
-            title = { Text("Select Reminder Time", color = ext.primaryText) },
+            title = { Text(tr(R.string.task_select_reminder_time), color = ext.primaryText) },
             text = { TimePicker(state = timeState) },
             confirmButton = {
                 TextButton(onClick = {
                     reminderMillis = DateUtils.combineDateAndTime(dueDate, timeState.hour, timeState.minute)
                     showReminderTimePicker = false
-                }) { Text("Set Reminder", color = ext.primaryAccent, maxLines = 1, softWrap = false) }
+                }) { Text(tr(R.string.task_set_reminder), color = ext.primaryAccent, maxLines = 1, softWrap = false) }
             },
             dismissButton = {
-                TextButton(onClick = { showReminderTimePicker = false }) { Text("Cancel", maxLines = 1, softWrap = false) }
+                TextButton(onClick = { showReminderTimePicker = false }) { Text(tr(R.string.action_cancel), maxLines = 1, softWrap = false) }
             }
         )
     }

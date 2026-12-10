@@ -43,6 +43,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -51,29 +52,42 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.SyncConflictEntity
 import com.example.data.local.TaskEntity
 import com.example.data.model.AppUpdateInfo
@@ -82,12 +96,18 @@ import com.example.data.model.SyncSummary
 import com.example.data.model.TaskNoteCodec
 import com.example.data.model.TaskPriority
 import com.example.data.model.TaskStatus
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.tr
 import com.example.ui.DateUtils
 import com.example.ui.theme.LocalExtendedColors
 
+private class FittedTextLayoutHolder(
+    var layoutResult: TextLayoutResult? = null
+)
+
 /**
- * Renders a crisp single-line label that gently scales down font size if horizontal
- * space is tight, preventing awkward mid-word line breaks ("Toda/y") and premature "...".
+ * Renders a crisp single-line label that gently scales down font size in a single layout pass
+ * if horizontal space is tight, avoiding multi-frame relayout loops.
  */
 @Composable
 fun FittedSingleLineText(
@@ -99,30 +119,137 @@ fun FittedSingleLineText(
     textAlign: TextAlign? = null,
     minFontSize: TextUnit = 9.sp
 ) {
-    val baseSize = if (style.fontSize != TextUnit.Unspecified) style.fontSize else 14.sp
-    var multiplier by remember(text, baseSize) { mutableFloatStateOf(1f) }
-    var readyToDraw by remember(text, baseSize) { mutableFloatStateOf(1f) }
+    val textMeasurer = rememberTextMeasurer()
+    val contentColor = LocalContentColor.current
+    val resolvedColor = when {
+        color != Color.Unspecified -> color
+        style.color != Color.Unspecified -> style.color
+        else -> contentColor
+    }
+    val baseSize = if (style.fontSize != TextUnit.Unspecified && style.fontSize.isSp) style.fontSize else 14.sp
+    val minSizeSp = (if (minFontSize.isSp) minFontSize.value else 9f).coerceAtMost(baseSize.value)
+    val baseStyle = style.merge(
+        TextStyle(
+            fontWeight = fontWeight,
+            textAlign = textAlign ?: TextAlign.Unspecified
+        )
+    )
+    val layoutHolder = remember { FittedTextLayoutHolder() }
 
-    val resolvedSize = (baseSize.value * multiplier).coerceAtLeast(minFontSize.value).sp
-    Text(
-        text = text,
-        color = color,
-        style = style.copy(fontSize = resolvedSize),
-        fontWeight = fontWeight,
-        textAlign = textAlign,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { result ->
-            if (result.didOverflowWidth && resolvedSize.value > minFontSize.value) {
-                multiplier *= 0.9f
-            } else {
-                readyToDraw = 1f
+    val measurePolicy = remember(text, baseStyle, baseSize, minSizeSp, textAlign, textMeasurer) {
+        fun fitText(constraints: Constraints): TextLayoutResult {
+            val maxW = constraints.maxWidth
+            var resolvedSizeSp = baseSize.value
+            var styled = baseStyle.copy(fontSize = resolvedSizeSp.sp)
+            var result = textMeasurer.measure(
+                text = AnnotatedString(text),
+                style = styled,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = maxW)
+            )
+            if (constraints.hasBoundedWidth && maxW > 0) {
+                var step = 0
+                while (result.didOverflowWidth && resolvedSizeSp > minSizeSp && step < 8) {
+                    resolvedSizeSp = (resolvedSizeSp * 0.9f).coerceAtLeast(minSizeSp)
+                    val ratio = (resolvedSizeSp / baseSize.value).coerceAtMost(1f)
+                    val scaledLineHeight = if (baseStyle.lineHeight != TextUnit.Unspecified && baseStyle.lineHeight.isSp) {
+                        (baseStyle.lineHeight.value * ratio).sp
+                    } else {
+                        baseStyle.lineHeight
+                    }
+                    styled = baseStyle.copy(fontSize = resolvedSizeSp.sp, lineHeight = scaledLineHeight)
+                    result = textMeasurer.measure(
+                        text = AnnotatedString(text),
+                        style = styled,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        constraints = Constraints(maxWidth = maxW)
+                    )
+                    step++
+                }
             }
-        },
-        modifier = modifier.drawWithContent {
-            if (readyToDraw > 0f) drawContent()
+            val finalWidth = result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+            if (finalWidth > result.size.width && textAlign != null && textAlign != TextAlign.Start && textAlign != TextAlign.Left) {
+                result = textMeasurer.measure(
+                    text = AnnotatedString(text),
+                    style = styled,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    constraints = Constraints(minWidth = finalWidth, maxWidth = finalWidth)
+                )
+            }
+            return result
         }
+
+        object : MeasurePolicy {
+            override fun MeasureScope.measure(
+                measurables: List<Measurable>,
+                constraints: Constraints
+            ): MeasureResult {
+                val result = fitText(constraints)
+                layoutHolder.layoutResult = result
+                val width = result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+                val height = result.size.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+                return layout(width, height) {}
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(
+                measurables: List<IntrinsicMeasurable>,
+                height: Int
+            ): Int = textMeasurer.measure(
+                text = AnnotatedString(text),
+                style = baseStyle.copy(fontSize = minSizeSp.sp),
+                maxLines = 1,
+                softWrap = false
+            ).size.width
+
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+                measurables: List<IntrinsicMeasurable>,
+                height: Int
+            ): Int = textMeasurer.measure(
+                text = AnnotatedString(text),
+                style = baseStyle.copy(fontSize = baseSize.value.sp),
+                maxLines = 1,
+                softWrap = false
+            ).size.width
+
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(
+                measurables: List<IntrinsicMeasurable>,
+                width: Int
+            ): Int = fitText(Constraints(maxWidth = width)).size.height
+
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+                measurables: List<IntrinsicMeasurable>,
+                width: Int
+            ): Int = fitText(Constraints(maxWidth = width)).size.height
+        }
+    }
+
+    val styleBrush = style.brush
+    Layout(
+        content = {},
+        modifier = modifier
+            .semantics { this.text = AnnotatedString(text) }
+            .drawBehind {
+                layoutHolder.layoutResult?.let { result ->
+                    if (styleBrush != null && color == Color.Unspecified) {
+                        drawText(
+                            textLayoutResult = result,
+                            brush = styleBrush
+                        )
+                    } else {
+                        drawText(
+                            textLayoutResult = result,
+                            color = resolvedColor
+                        )
+                    }
+                }
+            },
+        measurePolicy = measurePolicy
     )
 }
 
@@ -232,42 +359,44 @@ fun SyncStatusBanner(
     modifier: Modifier = Modifier
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     val (bgColor, tint, icon, title, subtitle) = when {
         summary.conflictCount > 0 -> BannerSpec(
             ext.warning.copy(alpha = 0.14f),
             ext.warning,
             Icons.Rounded.WarningAmber,
-            "${summary.conflictCount} Sync Conflict(s) Detected",
-            "Tap Resolve to choose between local and cloud changes."
+            tr(R.string.sync_conflict_title, summary.conflictCount),
+            tr(R.string.sync_conflict_sub)
         )
         summary.isSyncing -> BannerSpec(
             ext.secondaryAccent.copy(alpha = 0.14f),
             ext.secondaryAccent,
             Icons.Rounded.CloudSync,
-            "Synchronizing...",
-            "Updating your tasks, projects, and journals."
+            tr(R.string.sync_syncing_title),
+            tr(R.string.sync_syncing_sub)
         )
         !summary.isOnline -> BannerSpec(
             ext.warning.copy(alpha = 0.12f),
             ext.warning,
             Icons.Rounded.CloudOff,
-            "Offline Mode",
-            if (summary.pendingCount > 0) "${summary.pendingCount} local change(s) saved safely — waiting to sync."
-            else "All local records available offline."
+            tr(R.string.sync_offline_title),
+            if (summary.pendingCount > 0) tr(R.string.sync_offline_pending, summary.pendingCount)
+            else tr(R.string.sync_offline_clean)
         )
         summary.pendingCount > 0 || summary.failedCount > 0 -> BannerSpec(
             ext.primaryAccent.copy(alpha = 0.14f),
             ext.primaryAccent,
             Icons.Rounded.CloudSync,
-            "${summary.pendingCount} Change(s) Waiting to Sync",
-            summary.lastErrorMessage ?: "Tap Sync to upload pending local changes."
+            tr(R.string.sync_pending_title, summary.pendingCount),
+            summary.lastErrorMessage ?: tr(R.string.sync_pending_sub)
         )
         else -> BannerSpec(
             ext.success.copy(alpha = 0.12f),
             ext.success,
             Icons.Rounded.CloudDone,
-            "Cloud Synced",
-            summary.lastSyncedAtMillis?.let { "Last synced ${DateUtils.formatDateTime(it)}" } ?: "Ready and backed up"
+            tr(R.string.sync_synced_title),
+            summary.lastSyncedAtMillis?.let { tr(R.string.sync_last_synced, DateUtils.formatDateTime(it, locale)) }
+                ?: tr(R.string.sync_ready_backed_up)
         )
     }
 
@@ -293,14 +422,14 @@ fun SyncStatusBanner(
                     onClick = onResolveConflicts,
                     modifier = Modifier.testTag("resolve_conflicts_button")
                 ) {
-                    Text("Resolve", color = ext.warning, maxLines = 1, softWrap = false)
+                    Text(tr(R.string.sync_resolve), color = ext.warning, maxLines = 1, softWrap = false)
                 }
             } else if (summary.isOnline && !summary.isSyncing) {
                 TextButton(
                     onClick = onSyncNow,
                     modifier = Modifier.testTag("banner_sync_now_button")
                 ) {
-                    Text("Sync", color = tint, maxLines = 1, softWrap = false)
+                    Text(tr(R.string.sync_action), color = tint, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -327,11 +456,11 @@ fun UpdateAvailableBanner(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.SystemUpdate, contentDescription = "Update available", tint = ext.primaryAccent, modifier = Modifier.size(22.dp))
+            Icon(Icons.Rounded.SystemUpdate, contentDescription = tr(R.string.update_dialog_title), tint = ext.primaryAccent, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Update Available • v${update.latestVersionName}",
+                    text = tr(R.string.update_banner_title, update.latestVersionName),
                     style = MaterialTheme.typography.labelLarge,
                     color = ext.primaryText,
                     maxLines = 1,
@@ -346,7 +475,7 @@ fun UpdateAvailableBanner(
                 )
             }
             TextButton(onClick = onViewUpdate) {
-                Text("Update", color = ext.primaryAccent, maxLines = 1, softWrap = false)
+                Text(tr(R.string.update_action), color = ext.primaryAccent, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -366,12 +495,12 @@ fun UpdateAvailableDialog(
             Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = ext.primaryAccent)
         },
         title = {
-            Text("Update Available", color = ext.primaryText)
+            Text(tr(R.string.update_dialog_title), color = ext.primaryText)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Version ${update.latestVersionName} is available (installed: v${update.currentVersionName}).",
+                    text = tr(R.string.update_dialog_version, update.latestVersionName, update.currentVersionName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ext.primaryText
                 )
@@ -381,7 +510,7 @@ fun UpdateAvailableDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("What's New", style = MaterialTheme.typography.labelMedium, color = ext.primaryAccent)
+                        Text(tr(R.string.update_whats_new), style = MaterialTheme.typography.labelMedium, color = ext.primaryAccent)
                         Text(update.releaseNotes, style = MaterialTheme.typography.bodySmall, color = ext.secondaryText)
                     }
                 }
@@ -393,13 +522,13 @@ fun UpdateAvailableDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent, contentColor = Color.White),
                 modifier = Modifier.testTag("update_now_button")
             ) {
-                Text("Update Now", maxLines = 1, softWrap = false)
+                Text(tr(R.string.update_now_btn), maxLines = 1, softWrap = false)
             }
         },
         dismissButton = {
             if (!update.isMandatory) {
                 TextButton(onClick = onDismiss) {
-                    Text("Later", color = ext.secondaryText, maxLines = 1, softWrap = false)
+                    Text(tr(R.string.action_later), color = ext.secondaryText, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -425,6 +554,7 @@ fun TaskCardItem(
     modifier: Modifier = Modifier
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     val isCompleted = task.status == TaskStatus.COMPLETED.name
     val priority = TaskPriority.fromRaw(task.priority)
     val priorityColor = when (priority) {
@@ -478,7 +608,7 @@ fun TaskCardItem(
                     if (isCompleted) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
-                            contentDescription = "Completed",
+                            contentDescription = tr(R.string.status_completed),
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
                         )
@@ -554,18 +684,19 @@ fun TaskCardItem(
                 ) {
                     MetadataChip(
                         icon = Icons.Rounded.Flag,
-                        text = priority.label,
+                        text = tr(priority.labelRes),
                         tint = priorityColor
                     )
                     MetadataChip(
                         icon = Icons.Rounded.Event,
-                        text = if (isOverdue) "Overdue • ${DateUtils.formatShortDate(task.dueDate)}" else DateUtils.formatShortDate(task.dueDate),
+                        text = if (isOverdue) tr(R.string.task_overdue_prefix, DateUtils.formatShortDate(task.dueDate, locale))
+                        else DateUtils.formatShortDate(task.dueDate, locale),
                         tint = if (isOverdue) ext.danger else ext.secondaryText
                     )
                     if (task.reminderAtMillis != null && !isCompleted) {
                         MetadataChip(
                             icon = Icons.Rounded.Alarm,
-                            text = DateUtils.formatTimeOnly(task.reminderAtMillis),
+                            text = DateUtils.formatTimeOnly(task.reminderAtMillis, locale),
                             tint = ext.secondaryAccent
                         )
                     }
@@ -594,13 +725,13 @@ fun TaskCardItem(
                     onClick = onEdit,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "Edit task", tint = ext.secondaryText, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Edit, contentDescription = tr(R.string.task_edit_desc), tint = ext.secondaryText, modifier = Modifier.size(18.dp))
                 }
                 IconButton(
                     onClick = onDelete,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete task", tint = ext.danger, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = tr(R.string.task_delete_desc), tint = ext.danger, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -710,12 +841,12 @@ fun ConfirmDeleteDialog(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = ext.danger, contentColor = Color.White)
             ) {
-                Text("Delete", maxLines = 1, softWrap = false)
+                Text(tr(R.string.action_delete), maxLines = 1, softWrap = false)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = ext.secondaryText, maxLines = 1, softWrap = false)
+                Text(tr(R.string.action_cancel), color = ext.secondaryText, maxLines = 1, softWrap = false)
             }
         }
     )
@@ -732,11 +863,11 @@ fun ConflictResolutionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ext.cardBackground,
-        title = { Text("Resolve Sync Conflict", color = ext.primaryText) },
+        title = { Text(tr(R.string.conflict_dialog_title), color = ext.primaryText) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "${first.title} was modified both offline on this device and in the cloud.",
+                    text = tr(R.string.conflict_dialog_body, first.title),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ext.secondaryText
                 )
@@ -746,7 +877,7 @@ fun ConflictResolutionDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(10.dp)) {
-                        Text("This Device", style = MaterialTheme.typography.labelSmall, color = ext.primaryAccent)
+                        Text(tr(R.string.conflict_this_device), style = MaterialTheme.typography.labelSmall, color = ext.primaryAccent)
                         Text(first.localSummary, style = MaterialTheme.typography.bodySmall, color = ext.primaryText)
                     }
                 }
@@ -756,7 +887,7 @@ fun ConflictResolutionDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(10.dp)) {
-                        Text("Cloud Version", style = MaterialTheme.typography.labelSmall, color = ext.success)
+                        Text(tr(R.string.conflict_cloud_version), style = MaterialTheme.typography.labelSmall, color = ext.success)
                         Text(first.cloudSummary, style = MaterialTheme.typography.bodySmall, color = ext.primaryText)
                     }
                 }
@@ -767,16 +898,16 @@ fun ConflictResolutionDialog(
                 onClick = { onResolve(first.id, true) },
                 colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent)
             ) {
-                Text("Keep Mine", maxLines = 1, softWrap = false)
+                Text(tr(R.string.conflict_keep_mine), maxLines = 1, softWrap = false)
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onDismiss) {
-                    Text("Later", color = ext.secondaryText, maxLines = 1, softWrap = false)
+                    Text(tr(R.string.action_later), color = ext.secondaryText, maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(onClick = { onResolve(first.id, false) }) {
-                    Text("Use Cloud", color = ext.success, maxLines = 1, softWrap = false)
+                    Text(tr(R.string.conflict_use_cloud), color = ext.success, maxLines = 1, softWrap = false)
                 }
             }
         }

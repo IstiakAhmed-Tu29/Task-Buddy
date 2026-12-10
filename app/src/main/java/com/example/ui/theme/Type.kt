@@ -35,6 +35,13 @@ val AppTypography = Typography(
         lineHeight = 38.sp,
         letterSpacing = (-0.5).sp
     ),
+    headlineLarge = TextStyle(
+        fontFamily = SpaceGroteskFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.5).sp
+    ),
     headlineMedium = TextStyle(
         fontFamily = SpaceGroteskFontFamily,
         fontWeight = FontWeight.Bold,

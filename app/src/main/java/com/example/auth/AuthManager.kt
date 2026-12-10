@@ -9,6 +9,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
+import com.example.i18n.localizedString
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -103,7 +104,7 @@ fun onGoogleSignInClicked(
     val clientId = try {
         context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
-        onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
+        onAuthError(context.localizedString(R.string.auth_missing_config))
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -116,7 +117,7 @@ fun onGoogleSignInClicked(
         try {
             val activity = context as? Activity
             if (activity == null) {
-                onAuthError("Unable to launch Google Sign-In from current context.")
+                onAuthError(context.localizedString(R.string.auth_context_error))
                 return@launch
             }
             val cred = credentialManager.getCredential(activity, request).credential
@@ -126,14 +127,14 @@ fun onGoogleSignInClicked(
                 sessionPrefs.setSessionState(rememberMe = rememberMe, explicitlySignedOut = false)
                 onAuthSuccess()
             } else {
-                onAuthError("Unexpected credential type received from Google Sign-In.")
+                onAuthError(context.localizedString(R.string.auth_unexpected_cred))
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Google Sign-In failed. Please check your connection and try again.")
+            onAuthError(e.localizedMessage ?: context.localizedString(R.string.auth_failed_generic))
         }
     }
 }

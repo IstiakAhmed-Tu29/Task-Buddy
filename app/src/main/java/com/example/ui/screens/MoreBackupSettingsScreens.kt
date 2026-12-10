@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.example.BuildConfig
+import com.example.R
 import com.example.data.local.LocalBackupRecordEntity
 import com.example.data.local.ProfileExtras
 import com.example.data.local.UserProfileEntity
@@ -94,6 +96,11 @@ import com.example.data.local.UserSettingsEntity
 import com.example.data.model.AppUpdateInfo
 import com.example.data.model.SyncSummary
 import com.example.data.model.ThemeMode
+import com.example.i18n.AppLanguage
+import com.example.i18n.LocalAppLanguage
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.LocalAppResources
+import com.example.i18n.tr
 import com.example.ui.DateUtils
 import com.example.ui.components.FittedSingleLineText
 import com.example.ui.components.SyncStatusBanner
@@ -123,7 +130,7 @@ fun MoreHubScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("More", style = MaterialTheme.typography.headlineMedium, color = ext.primaryText)
+            Text(tr(R.string.more_title), style = MaterialTheme.typography.headlineMedium, color = ext.primaryText)
         }
         item {
             SyncStatusBanner(
@@ -155,7 +162,7 @@ fun MoreHubScreen(
                         if (!profile?.photoUrl.isNullOrBlank()) {
                             AsyncImage(
                                 model = profile?.photoUrl,
-                                contentDescription = "Profile photo",
+                                contentDescription = tr(R.string.dashboard_profile_photo_desc),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -166,7 +173,7 @@ fun MoreHubScreen(
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = profile?.displayName ?: "Google Account",
+                            text = profile?.displayName ?: tr(R.string.more_google_account),
                             style = MaterialTheme.typography.titleMedium,
                             color = ext.primaryText,
                             maxLines = 1,
@@ -188,8 +195,8 @@ fun MoreHubScreen(
             MoreMenuRow(
                 icon = Icons.Rounded.BarChart,
                 accent = ext.primaryAccent,
-                title = "Progress Reports",
-                subtitle = "Daily, weekly, and monthly productivity analytics",
+                title = tr(R.string.progress_reports),
+                subtitle = tr(R.string.more_reports_sub),
                 testTag = "more_reports_button",
                 onClick = { onNavigate(MoreSubScreen.REPORTS) }
             )
@@ -198,8 +205,8 @@ fun MoreHubScreen(
             MoreMenuRow(
                 icon = Icons.Rounded.Book,
                 accent = ext.secondaryAccent,
-                title = "Journal History",
-                subtitle = "Timeline of all project work logs, hours, and blockers",
+                title = tr(R.string.journal_history),
+                subtitle = tr(R.string.more_journal_sub),
                 testTag = "more_journal_button",
                 onClick = { onNavigate(MoreSubScreen.JOURNAL_HISTORY) }
             )
@@ -208,8 +215,8 @@ fun MoreHubScreen(
             MoreMenuRow(
                 icon = Icons.Rounded.Backup,
                 accent = ext.success,
-                title = "Backup & Export",
-                subtitle = "Cloud sync status, JSON export, import & restore",
+                title = tr(R.string.backup_export),
+                subtitle = tr(R.string.more_backup_sub),
                 testTag = "more_backup_button",
                 onClick = { onNavigate(MoreSubScreen.BACKUP_EXPORT) }
             )
@@ -218,8 +225,8 @@ fun MoreHubScreen(
             MoreMenuRow(
                 icon = Icons.Rounded.Settings,
                 accent = ext.warning,
-                title = "Settings & Account Profile",
-                subtitle = "Theme mode, reminders, cache, and account safety",
+                title = tr(R.string.more_settings_title),
+                subtitle = tr(R.string.more_settings_sub),
                 testTag = "more_settings_button",
                 onClick = { onNavigate(MoreSubScreen.SETTINGS_PROFILE) }
             )
@@ -285,6 +292,7 @@ fun BackupExportScreen(
 ) {
     BackHandler { onBack() }
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     var pendingRestoreRecord by remember { mutableStateOf<LocalBackupRecordEntity?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -307,9 +315,9 @@ fun BackupExportScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ext.primaryText)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr(R.string.action_back), tint = ext.primaryText)
             }
-            Text("Backup & Export", style = MaterialTheme.typography.titleLarge, color = ext.primaryText)
+            Text(tr(R.string.backup_export), style = MaterialTheme.typography.titleLarge, color = ext.primaryText)
         }
 
         LazyColumn(
@@ -334,9 +342,9 @@ fun BackupExportScreen(
                         .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Cloud Recovery First", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        Text(tr(R.string.backup_cloud_recovery_title), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
                         Text(
-                            "Cloud synchronization is your primary backup. Reinstalling or switching Android phones restores your data automatically when you sign in with Google.",
+                            tr(R.string.backup_cloud_recovery_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = ext.secondaryText
                         )
@@ -348,7 +356,7 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.CloudDone, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            FittedSingleLineText("Sync Now")
+                            FittedSingleLineText(tr(R.string.sync_now))
                         }
                     }
                 }
@@ -363,7 +371,7 @@ fun BackupExportScreen(
                         .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("JSON Export & Import", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        Text(tr(R.string.backup_json_title), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             Button(
                                 onClick = { exportLauncher.launch(suggestFileName()) },
@@ -373,7 +381,7 @@ fun BackupExportScreen(
                             ) {
                                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                FittedSingleLineText("Export JSON")
+                                FittedSingleLineText(tr(R.string.backup_export_json))
                             }
                             OutlinedButton(
                                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
@@ -382,7 +390,7 @@ fun BackupExportScreen(
                             ) {
                                 Icon(Icons.Rounded.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                FittedSingleLineText("Import JSON")
+                                FittedSingleLineText(tr(R.string.backup_import_json))
                             }
                         }
                         OutlinedButton(
@@ -392,20 +400,20 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            FittedSingleLineText("Create Local Backup File")
+                            FittedSingleLineText(tr(R.string.backup_create_local))
                         }
                     }
                 }
             }
 
             item {
-                Text("Saved Local Backups (${localBackups.size})", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                Text(tr(R.string.backup_saved_local_count, localBackups.size), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
             }
 
             if (localBackups.isEmpty()) {
                 item {
                     Text(
-                        "No local backup files created yet. Automatic local backups are off unless you create one manually.",
+                        tr(R.string.backup_empty_local),
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.secondaryText
                     )
@@ -426,7 +434,7 @@ fun BackupExportScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(rec.fileName, style = MaterialTheme.typography.titleSmall, color = ext.primaryText)
                                 Text(
-                                    "${DateUtils.formatDateTime(rec.createdAtMillis)} • ${rec.itemCount} items",
+                                    tr(R.string.backup_item_meta, DateUtils.formatDateTime(rec.createdAtMillis, locale), rec.itemCount),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = ext.secondaryText
                                 )
@@ -435,13 +443,13 @@ fun BackupExportScreen(
                                 onClick = { pendingRestoreRecord = rec },
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Rounded.Restore, contentDescription = "Restore backup", tint = ext.success)
+                                Icon(Icons.Rounded.Restore, contentDescription = tr(R.string.backup_restore_desc), tint = ext.success)
                             }
                             IconButton(
                                 onClick = { onDeleteLocalBackup(rec) },
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete local backup", tint = ext.danger)
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = tr(R.string.backup_delete_desc), tint = ext.danger)
                             }
                         }
                     }
@@ -456,10 +464,10 @@ fun BackupExportScreen(
         AlertDialog(
             onDismissRequest = { pendingRestoreRecord = null },
             containerColor = ext.cardBackground,
-            title = { Text("Restore Backup", color = ext.primaryText) },
+            title = { Text(tr(R.string.backup_restore_title), color = ext.primaryText) },
             text = {
                 Text(
-                    "Restore ${pendingRestoreRecord!!.itemCount} items from ${pendingRestoreRecord!!.fileName}? A safety copy of your current data will be saved automatically first.",
+                    tr(R.string.backup_restore_message, pendingRestoreRecord!!.itemCount, pendingRestoreRecord!!.fileName),
                     color = ext.secondaryText
                 )
             },
@@ -471,10 +479,10 @@ fun BackupExportScreen(
                         onRestoreLocalBackup(r)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent)
-                ) { Text("Restore") }
+                ) { Text(tr(R.string.backup_restore_action)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRestoreRecord = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingRestoreRecord = null }) { Text(tr(R.string.action_cancel)) }
             }
         )
     }
@@ -488,6 +496,7 @@ fun SettingsProfileScreen(
     settings: UserSettingsEntity,
     syncSummary: SyncSummary,
     onUpdateTheme: (ThemeMode) -> Unit,
+    onChangeLanguage: (AppLanguage) -> Unit = {},
     onToggleNotifications: (Boolean) -> Unit,
     onUpdateReminderMinutes: (Int) -> Unit,
     onUpdateProfile: (name: String, profession: String, gender: String, dateOfBirth: String) -> Unit = { _, _, _, _ -> },
@@ -504,6 +513,9 @@ fun SettingsProfileScreen(
     BackHandler { onBack() }
     val ext = LocalExtendedColors.current
     val context = LocalContext.current
+    val currentLanguage = LocalAppLanguage.current
+    val locale = LocalAppLocale.current
+    val res = LocalAppResources.current
 
     var unsyncedCacheWarning by remember { mutableStateOf<String?>(null) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
@@ -531,9 +543,9 @@ fun SettingsProfileScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ext.primaryText)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr(R.string.action_back), tint = ext.primaryText)
             }
-            Text("Settings & Profile", style = MaterialTheme.typography.titleLarge, color = ext.primaryText)
+            Text(tr(R.string.settings_title), style = MaterialTheme.typography.titleLarge, color = ext.primaryText)
         }
 
         LazyColumn(
@@ -556,14 +568,19 @@ fun SettingsProfileScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Account Profile", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                            Text(
+                                tr(R.string.account_profile),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ext.primaryText,
+                                modifier = Modifier.weight(1f)
+                            )
                             TextButton(
                                 onClick = { showEditProfileDialog = true },
                                 modifier = Modifier.testTag("edit_profile_button")
                             ) {
                                 Icon(Icons.Rounded.Edit, contentDescription = null, tint = ext.primaryAccent, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                FittedSingleLineText("Edit Profile", color = ext.primaryAccent)
+                                FittedSingleLineText(tr(R.string.settings_edit_profile), color = ext.primaryAccent)
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -577,7 +594,7 @@ fun SettingsProfileScreen(
                                 if (!profile?.photoUrl.isNullOrBlank()) {
                                     AsyncImage(
                                         model = profile?.photoUrl,
-                                        contentDescription = "Google Avatar",
+                                        contentDescription = tr(R.string.settings_google_avatar_desc),
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
@@ -588,7 +605,7 @@ fun SettingsProfileScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = profile?.displayName ?: "Google User",
+                                    text = profile?.displayName ?: tr(R.string.settings_google_user),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = ext.primaryText,
                                     maxLines = 1,
@@ -601,10 +618,17 @@ fun SettingsProfileScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                val localizedGender = when (profileExtras.gender) {
+                                    "Male" -> tr(R.string.gender_male)
+                                    "Female" -> tr(R.string.gender_female)
+                                    "Non-binary" -> tr(R.string.gender_non_binary)
+                                    "Prefer not to say" -> tr(R.string.gender_prefer_not)
+                                    else -> profileExtras.gender
+                                }
                                 val detailParts = listOfNotNull(
                                     profileExtras.profession.takeIf { it.isNotBlank() },
-                                    profileExtras.gender.takeIf { it.isNotBlank() },
-                                    profileExtras.dateOfBirth.takeIf { it.isNotBlank() }?.let { "DOB: $it" }
+                                    localizedGender.takeIf { it.isNotBlank() },
+                                    profileExtras.dateOfBirth.takeIf { it.isNotBlank() }?.let { tr(R.string.settings_dob_prefix, it) }
                                 )
                                 if (detailParts.isNotEmpty()) {
                                     Text(
@@ -616,7 +640,7 @@ fun SettingsProfileScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Session persisted across app restarts",
+                                    text = tr(R.string.settings_session_persisted),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = ext.success
                                 )
@@ -624,7 +648,7 @@ fun SettingsProfileScreen(
                         }
                         profile?.createdAtMillis?.let {
                             Text(
-                                text = "Member since ${DateUtils.formatShortDate(DateUtils.formatIso(it))}",
+                                text = tr(R.string.settings_member_since, DateUtils.formatShortDate(DateUtils.formatIso(it), locale)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ext.secondaryText,
                                 modifier = Modifier.testTag("member_since_label")
@@ -637,7 +661,7 @@ fun SettingsProfileScreen(
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = ext.primaryAccent)
                             Spacer(Modifier.width(8.dp))
-                            FittedSingleLineText("Sign Out (Cloud Data Preserved)", color = ext.primaryText)
+                            FittedSingleLineText(tr(R.string.settings_sign_out), color = ext.primaryText)
                         }
                     }
                 }
@@ -653,7 +677,7 @@ fun SettingsProfileScreen(
                         .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Appearance", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        Text(tr(R.string.settings_appearance), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             ThemeMode.entries.forEach { mode ->
                                 FilterChip(
@@ -661,7 +685,7 @@ fun SettingsProfileScreen(
                                     onClick = { onUpdateTheme(mode) },
                                     label = {
                                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                            FittedSingleLineText(mode.label.replace(" Mode", ""))
+                                            FittedSingleLineText(tr(mode.labelRes))
                                         }
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
@@ -671,6 +695,50 @@ fun SettingsProfileScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("theme_${mode.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Language (English / Bangla)
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.Translate, contentDescription = null, tint = ext.primaryAccent, modifier = Modifier.size(20.dp))
+                            Text(tr(R.string.settings_language), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        }
+                        Text(
+                            tr(R.string.settings_language_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.secondaryText
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            AppLanguage.entries.forEach { lang ->
+                                val labelRes = if (lang == AppLanguage.ENGLISH) R.string.language_english else R.string.language_bangla
+                                FilterChip(
+                                    selected = currentLanguage == lang,
+                                    onClick = { onChangeLanguage(lang) },
+                                    label = {
+                                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                            FittedSingleLineText(tr(labelRes))
+                                        }
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = ext.primaryAccent,
+                                        selectedLabelColor = Color.White
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("lang_${lang.code}")
                                 )
                             }
                         }
@@ -694,10 +762,10 @@ fun SettingsProfileScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Task Reminders", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                                Text(tr(R.string.settings_task_reminders), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
                                 Text(
-                                    if (!notifGranted) "Android notification permission needed"
-                                    else "Local reminders for tasks & deadlines",
+                                    if (!notifGranted) tr(R.string.settings_notif_perm_needed)
+                                    else tr(R.string.settings_notif_enabled_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (!notifGranted) ext.warning else ext.secondaryText
                                 )
@@ -713,7 +781,7 @@ fun SettingsProfileScreen(
                                 }
                             )
                         }
-                        Text("Default Reminder Lead Time", style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
+                        Text(tr(R.string.settings_reminder_lead_time), style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -722,7 +790,7 @@ fun SettingsProfileScreen(
                                 FilterChip(
                                     selected = settings.defaultReminderMinutesBefore == mins,
                                     onClick = { onUpdateReminderMinutes(mins) },
-                                    label = { Text("${mins}m", maxLines = 1, softWrap = false) }
+                                    label = { Text(tr(R.string.settings_minutes_short, mins), maxLines = 1, softWrap = false) }
                                 )
                             }
                         }
@@ -740,10 +808,11 @@ fun SettingsProfileScreen(
                         .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Data & Cache", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        Text(tr(R.string.settings_data_cache), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        val lastSyncedText = syncSummary.lastSyncedAtMillis?.let { DateUtils.formatDateTime(it, locale) }
+                            ?: tr(R.string.settings_not_synced_yet)
                         Text(
-                            text = "Last sync: " + (syncSummary.lastSyncedAtMillis?.let { DateUtils.formatDateTime(it) } ?: "Not synced yet") +
-                                " • Pending: ${syncSummary.pendingCount}",
+                            text = tr(R.string.settings_last_sync_line, lastSyncedText, syncSummary.pendingCount),
                             style = MaterialTheme.typography.bodySmall,
                             color = ext.secondaryText
                         )
@@ -756,7 +825,7 @@ fun SettingsProfileScreen(
                         ) {
                             Icon(Icons.Rounded.CleaningServices, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            FittedSingleLineText("Clear Local Cache & Restore from Cloud")
+                            FittedSingleLineText(tr(R.string.settings_clear_cache))
                         }
                         Button(
                             onClick = { showDeleteAccountDialog = true },
@@ -766,7 +835,7 @@ fun SettingsProfileScreen(
                         ) {
                             Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            FittedSingleLineText("Delete All Cloud & Local Data")
+                            FittedSingleLineText(tr(R.string.settings_delete_all_data))
                         }
                     }
                 }
@@ -782,14 +851,14 @@ fun SettingsProfileScreen(
                         .border(1.dp, ext.borderSubtle, RoundedCornerShape(20.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("About TaskBuddy", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                        Text(tr(R.string.settings_about_title), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
                         Text(
-                            text = "Version ${BuildConfig.VERSION_NAME} • Android 7.0+ Compatible",
+                            text = tr(R.string.settings_version_line, BuildConfig.VERSION_NAME),
                             style = MaterialTheme.typography.bodySmall,
                             color = ext.secondaryText
                         )
                         Text(
-                            text = "© TaskBuddy Productivity",
+                            text = tr(R.string.settings_copyright),
                             style = MaterialTheme.typography.bodySmall,
                             color = ext.secondaryText
                         )
@@ -802,7 +871,7 @@ fun SettingsProfileScreen(
                             ) {
                                 Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                FittedSingleLineText("Update Available: v${availableUpdate.latestVersionName}")
+                                FittedSingleLineText(tr(R.string.settings_update_available_btn, availableUpdate.latestVersionName))
                             }
                         }
                         OutlinedButton(
@@ -813,7 +882,9 @@ fun SettingsProfileScreen(
                         ) {
                             Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            FittedSingleLineText(if (isCheckingUpdate) "Checking for Updates..." else "Check for Updates")
+                            FittedSingleLineText(
+                                if (isCheckingUpdate) tr(R.string.settings_checking_updates) else tr(R.string.settings_check_updates)
+                            )
                         }
                     }
                 }
@@ -827,7 +898,7 @@ fun SettingsProfileScreen(
         AlertDialog(
             onDismissRequest = { unsyncedCacheWarning = null },
             containerColor = ext.cardBackground,
-            title = { Text("Unsynchronized Changes", color = ext.warning) },
+            title = { Text(tr(R.string.settings_unsynced_title), color = ext.warning) },
             text = { Text(unsyncedCacheWarning!!, color = ext.secondaryText) },
             confirmButton = {
                 Button(
@@ -836,7 +907,7 @@ fun SettingsProfileScreen(
                         onSyncNow()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent)
-                ) { Text("Sync First") }
+                ) { Text(tr(R.string.settings_sync_first)) }
             },
             dismissButton = {
                 TextButton(
@@ -844,7 +915,7 @@ fun SettingsProfileScreen(
                         unsyncedCacheWarning = null
                         onClearLocalCache(true) {}
                     }
-                ) { Text("Force Clear", color = ext.danger) }
+                ) { Text(tr(R.string.settings_force_clear), color = ext.danger) }
             }
         )
     }
@@ -853,22 +924,22 @@ fun SettingsProfileScreen(
         AlertDialog(
             onDismissRequest = { showDeleteAccountDialog = false },
             containerColor = ext.cardBackground,
-            title = { Text("Delete Account Data Permanently", color = ext.danger) },
+            title = { Text(tr(R.string.settings_delete_forever_title), color = ext.danger) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "This permanently deletes ALL tasks, projects, milestones, journal entries, and settings from both this device and the cloud. This cannot be undone.",
+                        tr(R.string.settings_delete_forever_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.secondaryText
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = deleteConfirmedCheckbox, onCheckedChange = { deleteConfirmedCheckbox = it })
-                        Text("I understand this is permanent", style = MaterialTheme.typography.bodySmall, color = ext.primaryText)
+                        Text(tr(R.string.settings_delete_confirm_check), style = MaterialTheme.typography.bodySmall, color = ext.primaryText)
                     }
                     OutlinedTextField(
                         value = deleteConfirmText,
                         onValueChange = { deleteConfirmText = it },
-                        label = { Text("Type DELETE to confirm") },
+                        label = { Text(tr(R.string.settings_delete_type_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -882,10 +953,10 @@ fun SettingsProfileScreen(
                     },
                     enabled = deleteConfirmedCheckbox && deleteConfirmText.trim() == "DELETE",
                     colors = ButtonDefaults.buttonColors(containerColor = ext.danger)
-                ) { Text("Delete Forever") }
+                ) { Text(tr(R.string.settings_delete_forever_btn)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteAccountDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteAccountDialog = false }) { Text(tr(R.string.action_cancel)) }
             }
         )
     }
@@ -916,6 +987,7 @@ private fun EditProfileDialog(
     onDismiss: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val res = LocalAppResources.current
     var name by remember { mutableStateOf(initialName) }
     var profession by remember { mutableStateOf(initialProfession) }
     var gender by remember { mutableStateOf(initialGender) }
@@ -923,12 +995,17 @@ private fun EditProfileDialog(
     var nameError by remember { mutableStateOf<String?>(null) }
     var showDobPicker by remember { mutableStateOf(false) }
 
-    val genderOptions = listOf("Male", "Female", "Non-binary", "Prefer not to say")
+    val genderOptions = listOf(
+        "Male" to R.string.gender_male,
+        "Female" to R.string.gender_female,
+        "Non-binary" to R.string.gender_non_binary,
+        "Prefer not to say" to R.string.gender_prefer_not
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ext.cardBackground,
-        title = { Text("Edit Profile", color = ext.primaryText) },
+        title = { Text(tr(R.string.settings_edit_profile), color = ext.primaryText) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -937,7 +1014,7 @@ private fun EditProfileDialog(
                         name = it
                         nameError = null
                     },
-                    label = { Text("Name") },
+                    label = { Text(tr(R.string.edit_profile_name_label)) },
                     isError = nameError != null,
                     supportingText = nameError?.let { msg -> { Text(msg, color = ext.danger) } },
                     singleLine = true,
@@ -950,8 +1027,8 @@ private fun EditProfileDialog(
                 OutlinedTextField(
                     value = profession,
                     onValueChange = { profession = it },
-                    label = { Text("Profession / Occupation") },
-                    placeholder = { Text("e.g. Software Engineer, Designer") },
+                    label = { Text(tr(R.string.edit_profile_profession_label)) },
+                    placeholder = { Text(tr(R.string.edit_profile_profession_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -960,16 +1037,16 @@ private fun EditProfileDialog(
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Gender", style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
+                    Text(tr(R.string.edit_profile_gender_label), style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        genderOptions.forEach { option ->
+                        genderOptions.forEach { (canonical, labelRes) ->
                             FilterChip(
-                                selected = gender == option,
-                                onClick = { gender = if (gender == option) "" else option },
-                                label = { Text(option, maxLines = 1, softWrap = false) },
+                                selected = gender == canonical,
+                                onClick = { gender = if (gender == canonical) "" else canonical },
+                                label = { Text(tr(labelRes), maxLines = 1, softWrap = false) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = ext.primaryAccent,
                                     selectedLabelColor = Color.White
@@ -983,17 +1060,17 @@ private fun EditProfileDialog(
                     value = dob,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Date of Birth (Optional)") },
+                    label = { Text(tr(R.string.edit_profile_dob_label)) },
                     placeholder = { Text("YYYY-MM-DD") },
                     trailingIcon = {
                         Row {
                             if (dob.isNotBlank()) {
                                 IconButton(onClick = { dob = "" }) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Clear date of birth", tint = ext.secondaryText)
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = tr(R.string.edit_profile_clear_dob_desc), tint = ext.secondaryText)
                                 }
                             }
                             IconButton(onClick = { showDobPicker = true }) {
-                                Icon(Icons.Rounded.Event, contentDescription = "Select date of birth", tint = ext.primaryAccent)
+                                Icon(Icons.Rounded.Event, contentDescription = tr(R.string.edit_profile_select_dob_desc), tint = ext.primaryAccent)
                             }
                         }
                     },
@@ -1011,7 +1088,7 @@ private fun EditProfileDialog(
                 onClick = {
                     val trimmed = name.trim()
                     if (trimmed.isEmpty()) {
-                        nameError = "Name cannot be empty."
+                        nameError = res.getString(R.string.edit_profile_name_empty)
                     } else {
                         onSave(trimmed, profession.trim(), gender.trim(), dob.trim())
                     }
@@ -1019,12 +1096,12 @@ private fun EditProfileDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent, contentColor = Color.White),
                 modifier = Modifier.testTag("save_profile_button")
             ) {
-                FittedSingleLineText("Save")
+                FittedSingleLineText(tr(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                FittedSingleLineText("Cancel", color = ext.secondaryText)
+                FittedSingleLineText(tr(R.string.action_cancel), color = ext.secondaryText)
             }
         }
     )
@@ -1045,12 +1122,12 @@ private fun EditProfileDialog(
                         showDobPicker = false
                     }
                 ) {
-                    Text("Select", color = ext.primaryAccent)
+                    Text(tr(R.string.action_select), color = ext.primaryAccent)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDobPicker = false }) {
-                    Text("Cancel", color = ext.secondaryText)
+                    Text(tr(R.string.action_cancel), color = ext.secondaryText)
                 }
             }
         ) {

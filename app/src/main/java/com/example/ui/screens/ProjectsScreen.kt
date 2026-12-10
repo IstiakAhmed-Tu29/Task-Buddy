@@ -75,11 +75,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.MilestoneEntity
 import com.example.data.local.ProjectEntity
 import com.example.data.model.ProjectProgressInfo
 import com.example.data.model.ProjectStatus
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.LocalAppResources
+import com.example.i18n.tr
 import com.example.ui.DateUtils
 import com.example.ui.components.AnimatedProgressRing
 import com.example.ui.components.AnimatedProjectProgressBar
@@ -123,6 +127,7 @@ fun ProjectsScreen(
     onDeleteJournal: (String) -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     var statusFilter by remember { mutableStateOf<ProjectStatus?>(ProjectStatus.ACTIVE) }
     var editingProject by remember { mutableStateOf<ProjectEntity?>(null) }
     var showProjectEditor by remember { mutableStateOf(false) }
@@ -177,7 +182,7 @@ fun ProjectsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Projects",
+                        text = tr(R.string.projects_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = ext.primaryText,
                         modifier = Modifier.weight(1f).padding(end = 8.dp)
@@ -193,7 +198,7 @@ fun ProjectsScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("New Project", maxLines = 1, softWrap = false)
+                        Text(tr(R.string.projects_new_button), maxLines = 1, softWrap = false)
                     }
                 }
 
@@ -204,13 +209,13 @@ fun ProjectsScreen(
                     FilterChip(
                         selected = statusFilter == null,
                         onClick = { statusFilter = null },
-                        label = { Text("All (${projects.size})", maxLines = 1, softWrap = false) }
+                        label = { Text(tr(R.string.projects_all_count, projects.size), maxLines = 1, softWrap = false) }
                     )
                     ProjectStatus.entries.forEach { st ->
                         FilterChip(
                             selected = statusFilter == st,
                             onClick = { statusFilter = st },
-                            label = { Text(st.label, maxLines = 1, softWrap = false) },
+                            label = { Text(tr(st.labelRes), maxLines = 1, softWrap = false) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = ext.primaryAccent,
                                 selectedLabelColor = Color.White
@@ -229,9 +234,9 @@ fun ProjectsScreen(
                     item {
                         EmptyStateCard(
                             icon = Icons.Rounded.FolderSpecial,
-                            title = "No projects yet",
-                            subtitle = "Create a long-term project, add milestones, and log your daily work journal.",
-                            actionLabel = "Create Project",
+                            title = tr(R.string.projects_empty_title),
+                            subtitle = tr(R.string.projects_empty_sub),
+                            actionLabel = tr(R.string.projects_create_action),
                             onAction = {
                                 editingProject = null
                                 showProjectEditor = true
@@ -314,7 +319,8 @@ fun ProjectsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (total == 0) "No milestones yet" else "$done / $total milestones done",
+                                        text = if (total == 0) tr(R.string.projects_no_milestones)
+                                        else tr(R.string.projects_milestones_done, done, total),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = ext.secondaryText,
                                         maxLines = 1,
@@ -322,7 +328,7 @@ fun ProjectsScreen(
                                         modifier = Modifier.weight(1f).padding(end = 8.dp)
                                     )
                                     Text(
-                                        text = "${DateUtils.formatShortDate(project.startDate)} → ${DateUtils.formatShortDate(project.targetDate)}",
+                                        text = "${DateUtils.formatShortDate(project.startDate, locale)} → ${DateUtils.formatShortDate(project.targetDate, locale)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = ext.secondaryText,
                                         maxLines = 1,
@@ -347,8 +353,8 @@ fun ProjectsScreen(
 
     if (deletingProject != null) {
         ConfirmDeleteDialog(
-            title = "Delete Project",
-            message = "Delete \"${deletingProject!!.name}\" along with its milestones and journal entries?",
+            title = tr(R.string.project_delete_title),
+            message = tr(R.string.project_delete_message, deletingProject!!.name),
             onConfirm = {
                 val id = deletingProject!!.id
                 deletingProject = null
@@ -384,6 +390,8 @@ private fun ProjectDetailScreen(
     onDeleteJournal: (String) -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
+    val res = LocalAppResources.current
     var selectedTab by remember { mutableIntStateOf(0) }
     var showMilestoneDialog by remember { mutableStateOf(false) }
     var editingMilestone by remember { mutableStateOf<MilestoneEntity?>(null) }
@@ -411,7 +419,7 @@ private fun ProjectDetailScreen(
                 onClick = onBack,
                 modifier = Modifier.size(48.dp).testTag("project_detail_back")
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to projects", tint = ext.primaryText)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr(R.string.project_back_desc), tint = ext.primaryText)
             }
             Text(
                 text = project.name,
@@ -422,13 +430,13 @@ private fun ProjectDetailScreen(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onEditProject, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Edit, contentDescription = "Edit project", tint = ext.primaryText)
+                Icon(Icons.Rounded.Edit, contentDescription = tr(R.string.project_edit_desc), tint = ext.primaryText)
             }
             IconButton(onClick = onArchiveProject, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Archive, contentDescription = "Archive project", tint = ext.secondaryText)
+                Icon(Icons.Rounded.Archive, contentDescription = tr(R.string.project_archive_desc), tint = ext.secondaryText)
             }
             IconButton(onClick = onDeleteProject, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete project", tint = ext.danger)
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = tr(R.string.project_delete_desc), tint = ext.danger)
             }
         }
 
@@ -454,7 +462,8 @@ private fun ProjectDetailScreen(
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = if (totalCount == 0) "0 milestones added" else "$completedCount of $totalCount milestones complete",
+                        text = if (totalCount == 0) tr(R.string.project_zero_milestones)
+                        else tr(R.string.project_milestones_complete, completedCount, totalCount),
                         style = MaterialTheme.typography.titleSmall,
                         color = ext.primaryText
                     )
@@ -462,7 +471,7 @@ private fun ProjectDetailScreen(
                         Text(project.description, style = MaterialTheme.typography.bodySmall, color = ext.secondaryText, maxLines = 2)
                     }
                     Text(
-                        text = "${DateUtils.formatShortDate(project.startDate)} → ${DateUtils.formatShortDate(project.targetDate)} • ${ProjectStatus.fromRaw(project.status).label}",
+                        text = "${DateUtils.formatShortDate(project.startDate, locale)} → ${DateUtils.formatShortDate(project.targetDate, locale)} • ${tr(ProjectStatus.fromRaw(project.status).labelRes)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent
                     )
@@ -480,12 +489,12 @@ private fun ProjectDetailScreen(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { FittedSingleLineText("Milestones (${milestones.size})") }
+                text = { FittedSingleLineText(tr(R.string.tab_milestones_count, milestones.size)) }
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { FittedSingleLineText("Journal (${journals.size})") }
+                text = { FittedSingleLineText(tr(R.string.tab_journal_count, journals.size)) }
             )
         }
 
@@ -507,15 +516,15 @@ private fun ProjectDetailScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Add Milestone")
+                        Text(tr(R.string.milestone_add_button))
                     }
                 }
                 if (milestones.isEmpty()) {
                     item {
                         EmptyStateCard(
                             icon = Icons.Rounded.Flag,
-                            title = "No milestones yet",
-                            subtitle = "Project progress is calculated automatically as you complete milestones."
+                            title = tr(R.string.projects_no_milestones),
+                            subtitle = tr(R.string.milestone_empty_sub)
                         )
                     }
                 } else {
@@ -548,7 +557,7 @@ private fun ProjectDetailScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (m.completed) {
-                                            Icon(Icons.Rounded.Check, contentDescription = "Done", tint = Color.White, modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Rounded.Check, contentDescription = tr(R.string.filter_done), tint = Color.White, modifier = Modifier.size(15.dp))
                                         }
                                     }
                                 }
@@ -570,13 +579,13 @@ private fun ProjectDetailScreen(
                                     },
                                     modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Edit, contentDescription = "Edit milestone", tint = ext.secondaryText, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Edit, contentDescription = tr(R.string.milestone_edit_desc), tint = ext.secondaryText, modifier = Modifier.size(18.dp))
                                 }
                                 IconButton(
                                     onClick = { deletingMilestone = m },
                                     modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete milestone", tint = ext.danger, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = tr(R.string.milestone_delete_desc), tint = ext.danger, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -595,15 +604,15 @@ private fun ProjectDetailScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Log Daily Journal Entry")
+                        Text(tr(R.string.journal_log_daily_btn))
                     }
                 }
                 if (journals.isEmpty()) {
                     item {
                         EmptyStateCard(
                             icon = Icons.Rounded.Book,
-                            title = "No journal entries yet",
-                            subtitle = "Document daily progress, hours invested, notes, and blockers."
+                            title = tr(R.string.journal_empty_title),
+                            subtitle = tr(R.string.journal_empty_sub)
                         )
                     }
                 } else {
@@ -631,20 +640,25 @@ private fun ProjectDetailScreen(
         AlertDialog(
             onDismissRequest = { showMilestoneDialog = false },
             containerColor = ext.cardBackground,
-            title = { Text(if (editingMilestone == null) "Add Milestone" else "Edit Milestone", color = ext.primaryText) },
+            title = {
+                Text(
+                    if (editingMilestone == null) tr(R.string.milestone_add_button) else tr(R.string.milestone_edit_title),
+                    color = ext.primaryText
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it; err = null },
-                        label = { Text("Milestone Title *") },
+                        label = { Text(tr(R.string.milestone_title_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("milestone_title_input")
                     )
                     OutlinedTextField(
                         value = desc,
                         onValueChange = { desc = it },
-                        label = { Text("Description") },
+                        label = { Text(tr(R.string.task_description_label)) },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -655,7 +669,7 @@ private fun ProjectDetailScreen(
                 Button(
                     onClick = {
                         if (title.isBlank()) {
-                            err = "Title is required"
+                            err = res.getString(R.string.milestone_title_required)
                             return@Button
                         }
                         onSaveMilestone(editingMilestone?.id, title.trim(), desc.trim())
@@ -663,18 +677,18 @@ private fun ProjectDetailScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent),
                     modifier = Modifier.testTag("save_milestone_button")
-                ) { Text("Save") }
+                ) { Text(tr(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showMilestoneDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showMilestoneDialog = false }) { Text(tr(R.string.action_cancel)) }
             }
         )
     }
 
     if (deletingMilestone != null) {
         ConfirmDeleteDialog(
-            title = "Delete Milestone",
-            message = "Delete milestone \"${deletingMilestone!!.title}\"?",
+            title = tr(R.string.milestone_delete_title),
+            message = tr(R.string.milestone_delete_message, deletingMilestone!!.title),
             onConfirm = {
                 val id = deletingMilestone!!.id
                 deletingMilestone = null
@@ -698,8 +712,8 @@ private fun ProjectDetailScreen(
 
     if (deletingJournal != null) {
         ConfirmDeleteDialog(
-            title = "Delete Journal Entry",
-            message = "Delete this journal entry from ${DateUtils.formatShortDate(deletingJournal!!.activityDate)}?",
+            title = tr(R.string.journal_delete_title),
+            message = tr(R.string.journal_delete_message, DateUtils.formatShortDate(deletingJournal!!.activityDate, locale)),
             onConfirm = {
                 val id = deletingJournal!!.id
                 deletingJournal = null
@@ -719,6 +733,7 @@ fun JournalCardItem(
     onDelete: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     Card(
         colors = CardDefaults.cardColors(containerColor = ext.cardBackground),
         shape = RoundedCornerShape(18.dp),
@@ -742,7 +757,7 @@ fun JournalCardItem(
                 ) {
                     Surface(color = ext.primaryAccent.copy(alpha = 0.16f), shape = RoundedCornerShape(8.dp)) {
                         Text(
-                            text = DateUtils.formatShortDate(entry.activityDate),
+                            text = DateUtils.formatShortDate(entry.activityDate, locale),
                             style = MaterialTheme.typography.labelSmall,
                             color = ext.primaryAccent,
                             maxLines = 1,
@@ -753,7 +768,7 @@ fun JournalCardItem(
                     if (entry.hoursSpent > 0.0) {
                         Surface(color = ext.success.copy(alpha = 0.16f), shape = RoundedCornerShape(8.dp)) {
                             Text(
-                                text = "${entry.hoursSpent}h",
+                                text = tr(R.string.hours_short_format, entry.hoursSpent.toString()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ext.success,
                                 maxLines = 1,
@@ -774,21 +789,21 @@ fun JournalCardItem(
                 }
                 Row {
                     IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit entry", tint = ext.secondaryText, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Edit, contentDescription = tr(R.string.journal_edit_entry_desc), tint = ext.secondaryText, modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete entry", tint = ext.danger, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = tr(R.string.journal_delete_entry_desc), tint = ext.danger, modifier = Modifier.size(18.dp))
                     }
                 }
             }
             Text(entry.workDescription, style = MaterialTheme.typography.bodyLarge, color = ext.primaryText)
             if (entry.notes.isNotBlank()) {
-                Text("Notes: ${entry.notes}", style = MaterialTheme.typography.bodySmall, color = ext.secondaryText)
+                Text(tr(R.string.journal_notes_prefix, entry.notes), style = MaterialTheme.typography.bodySmall, color = ext.secondaryText)
             }
             if (entry.blockers.isNotBlank()) {
                 Surface(color = ext.danger.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
                     Text(
-                        text = "Blocker: ${entry.blockers}",
+                        text = tr(R.string.journal_blocker_prefix, entry.blockers),
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.danger,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -815,6 +830,8 @@ fun ProjectEditorBottomSheet(
     onDismiss: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
+    val res = LocalAppResources.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var description by remember { mutableStateOf(existing?.description ?: "") }
@@ -835,12 +852,16 @@ fun ProjectEditorBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(if (existing == null) "New Project" else "Edit Project", style = MaterialTheme.typography.headlineSmall, color = ext.primaryText)
+            Text(
+                if (existing == null) tr(R.string.projects_new_button) else tr(R.string.project_editor_edit),
+                style = MaterialTheme.typography.headlineSmall,
+                color = ext.primaryText
+            )
 
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it; err = null },
-                label = { Text("Project Name *") },
+                label = { Text(tr(R.string.project_name_label)) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().testTag("project_name_input")
@@ -849,7 +870,7 @@ fun ProjectEditorBottomSheet(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Description") },
+                label = { Text(tr(R.string.task_description_label)) },
                 minLines = 2,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -857,10 +878,10 @@ fun ProjectEditorBottomSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { pickStart = true }, modifier = Modifier.weight(1f)) {
-                    FittedSingleLineText("Start: ${DateUtils.formatShortDate(startDate)}")
+                    FittedSingleLineText(tr(R.string.project_start_date, DateUtils.formatShortDate(startDate, locale)))
                 }
                 OutlinedButton(onClick = { pickTarget = true }, modifier = Modifier.weight(1f)) {
-                    FittedSingleLineText("Target: ${DateUtils.formatShortDate(targetDate)}")
+                    FittedSingleLineText(tr(R.string.project_target_date, DateUtils.formatShortDate(targetDate, locale)))
                 }
             }
 
@@ -873,14 +894,14 @@ fun ProjectEditorBottomSheet(
                         FilterChip(
                             selected = status == st,
                             onClick = { status = st },
-                            label = { Text(st.label, maxLines = 1, softWrap = false) }
+                            label = { Text(tr(st.labelRes), maxLines = 1, softWrap = false) }
                         )
                     }
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Project Color", style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
+                Text(tr(R.string.project_color_label), style = MaterialTheme.typography.labelMedium, color = ext.secondaryText)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ProjectPaletteHex.forEach { hex ->
                         val c = Color(android.graphics.Color.parseColor(hex))
@@ -904,12 +925,12 @@ fun ProjectEditorBottomSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                    FittedSingleLineText("Cancel")
+                    FittedSingleLineText(tr(R.string.action_cancel))
                 }
                 Button(
                     onClick = {
                         if (name.isBlank()) {
-                            err = "Project name is required"
+                            err = res.getString(R.string.project_name_required)
                             return@Button
                         }
                         onSave(existing?.id, name.trim(), description.trim(), startDate, targetDate, status, colorHex)
@@ -917,7 +938,7 @@ fun ProjectEditorBottomSheet(
                     },
                     modifier = Modifier.weight(1f).testTag("save_project_button"),
                     colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent)
-                ) { FittedSingleLineText("Save") }
+                ) { FittedSingleLineText(tr(R.string.action_save)) }
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -931,9 +952,9 @@ fun ProjectEditorBottomSheet(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { startDate = DateUtils.formatIso(it) }
                     pickStart = false
-                }) { Text("OK") }
+                }) { Text(tr(R.string.action_ok)) }
             },
-            dismissButton = { TextButton(onClick = { pickStart = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pickStart = false }) { Text(tr(R.string.action_cancel)) } }
         ) { DatePicker(state = state) }
     }
 
@@ -945,9 +966,9 @@ fun ProjectEditorBottomSheet(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { targetDate = DateUtils.formatIso(it) }
                     pickTarget = false
-                }) { Text("OK") }
+                }) { Text(tr(R.string.action_ok)) }
             },
-            dismissButton = { TextButton(onClick = { pickTarget = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pickTarget = false }) { Text(tr(R.string.action_cancel)) } }
         ) { DatePicker(state = state) }
     }
 }
@@ -970,6 +991,8 @@ fun JournalEditorBottomSheet(
     onDismiss: () -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
+    val res = LocalAppResources.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var projectId by remember { mutableStateOf(fixedProjectId ?: existing?.projectId ?: projects.firstOrNull()?.id.orEmpty()) }
     var activityDate by remember { mutableStateOf(existing?.activityDate ?: DateUtils.todayIso()) }
@@ -988,7 +1011,11 @@ fun JournalEditorBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(if (existing == null) "Log Daily Journal" else "Edit Journal Entry", style = MaterialTheme.typography.headlineSmall, color = ext.primaryText)
+            Text(
+                if (existing == null) tr(R.string.journal_editor_new) else tr(R.string.journal_editor_edit),
+                style = MaterialTheme.typography.headlineSmall,
+                color = ext.primaryText
+            )
 
             if (fixedProjectId == null && projects.isNotEmpty()) {
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1004,12 +1031,12 @@ fun JournalEditorBottomSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.weight(1f)) {
-                    FittedSingleLineText("Date: ${DateUtils.formatShortDate(activityDate)}")
+                    FittedSingleLineText(tr(R.string.task_date_prefix, DateUtils.formatShortDate(activityDate, locale)))
                 }
                 OutlinedTextField(
                     value = hoursText,
                     onValueChange = { hoursText = it; err = null },
-                    label = { Text("Hours (opt)", maxLines = 1, softWrap = false) },
+                    label = { Text(tr(R.string.journal_hours_label), maxLines = 1, softWrap = false) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
@@ -1019,7 +1046,7 @@ fun JournalEditorBottomSheet(
             OutlinedTextField(
                 value = workDescription,
                 onValueChange = { workDescription = it; err = null },
-                label = { Text("Work Description *") },
+                label = { Text(tr(R.string.journal_work_label)) },
                 minLines = 3,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().testTag("journal_work_input")
@@ -1028,7 +1055,7 @@ fun JournalEditorBottomSheet(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                label = { Text("Notes") },
+                label = { Text(tr(R.string.journal_notes_label)) },
                 minLines = 2,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -1037,7 +1064,7 @@ fun JournalEditorBottomSheet(
             OutlinedTextField(
                 value = blockers,
                 onValueChange = { blockers = it },
-                label = { Text("Problems or Blockers") },
+                label = { Text(tr(R.string.journal_blockers_label)) },
                 minLines = 2,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -1047,21 +1074,21 @@ fun JournalEditorBottomSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                    FittedSingleLineText("Cancel")
+                    FittedSingleLineText(tr(R.string.action_cancel))
                 }
                 Button(
                     onClick = {
                         if (projectId.isBlank()) {
-                            err = "Please create a project first."
+                            err = res.getString(R.string.journal_need_project)
                             return@Button
                         }
                         if (workDescription.isBlank()) {
-                            err = "Work description is required."
+                            err = res.getString(R.string.journal_work_required)
                             return@Button
                         }
                         val hours = hoursText.trim().toDoubleOrNull() ?: 0.0
                         if (hours < 0.0 || hours > 24.0) {
-                            err = "Hours spent must be between 0 and 24."
+                            err = res.getString(R.string.journal_hours_range)
                             return@Button
                         }
                         onSave(projectId, existing?.id, activityDate, workDescription.trim(), hours, notes.trim(), blockers.trim())
@@ -1069,7 +1096,7 @@ fun JournalEditorBottomSheet(
                     },
                     modifier = Modifier.weight(1f).testTag("save_journal_button"),
                     colors = ButtonDefaults.buttonColors(containerColor = ext.primaryAccent)
-                ) { FittedSingleLineText("Save Entry") }
+                ) { FittedSingleLineText(tr(R.string.journal_save_entry)) }
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -1083,9 +1110,9 @@ fun JournalEditorBottomSheet(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { activityDate = DateUtils.formatIso(it) }
                     pickDate = false
-                }) { Text("OK") }
+                }) { Text(tr(R.string.action_ok)) }
             },
-            dismissButton = { TextButton(onClick = { pickDate = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pickDate = false }) { Text(tr(R.string.action_cancel)) } }
         ) { DatePicker(state = state) }
     }
 }

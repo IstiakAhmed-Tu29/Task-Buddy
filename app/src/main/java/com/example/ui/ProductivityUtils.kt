@@ -6,6 +6,7 @@ import com.example.data.local.TaskEntity
 import com.example.data.model.ProjectProgressInfo
 import com.example.data.model.ProjectStatus
 import com.example.data.model.TaskStatus
+import com.example.i18n.AppLanguageHolder
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -13,11 +14,11 @@ import java.util.Locale
 
 object DateUtils {
     private fun isoFormatter() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private fun displayFormatter() = SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault())
-    private fun shortDayFormatter() = SimpleDateFormat("EEE", Locale.getDefault())
-    private fun monthYearFormatter() = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
-    private fun timeFormatter() = SimpleDateFormat("h:mm a", Locale.getDefault())
-    private fun dateTimeFormatter() = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault())
+    private fun displayFormatter(locale: Locale) = SimpleDateFormat("EEE, MMM d, yyyy", locale)
+    private fun shortDayFormatter(locale: Locale) = SimpleDateFormat("EEE", locale)
+    private fun monthYearFormatter(locale: Locale) = SimpleDateFormat("MMMM yyyy", locale)
+    private fun timeFormatter(locale: Locale) = SimpleDateFormat("h:mm a", locale)
+    private fun dateTimeFormatter(locale: Locale) = SimpleDateFormat("MMM d, h:mm a", locale)
 
     fun todayIso(): String = isoFormatter().format(Date())
 
@@ -31,25 +32,53 @@ object DateUtils {
         }
     }
 
-    fun formatDisplayDate(millis: Long = System.currentTimeMillis()): String =
-        displayFormatter().format(Date(millis))
+    fun formatDisplayDate(
+        millis: Long = System.currentTimeMillis(),
+        locale: Locale = AppLanguageHolder.current.locale
+    ): String = displayFormatter(locale).format(Date(millis))
 
-    fun formatShortDate(iso: String): String {
+    fun formatShortDate(
+        iso: String,
+        locale: Locale = AppLanguageHolder.current.locale
+    ): String {
         val millis = parseIsoToMillis(iso) ?: return iso
-        return SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(millis))
+        return SimpleDateFormat("MMM d", locale).format(Date(millis))
     }
 
-    fun formatDateTime(millis: Long): String = dateTimeFormatter().format(Date(millis))
+    fun formatDateTime(
+        millis: Long,
+        locale: Locale = AppLanguageHolder.current.locale
+    ): String = dateTimeFormatter(locale).format(Date(millis))
 
-    fun formatTimeOnly(millis: Long): String = timeFormatter().format(Date(millis))
+    fun formatTimeOnly(
+        millis: Long,
+        locale: Locale = AppLanguageHolder.current.locale
+    ): String = timeFormatter(locale).format(Date(millis))
 
-    fun formatMonthYear(year: Int, monthZeroBased: Int): String {
+    fun formatMonthYear(
+        year: Int,
+        monthZeroBased: Int,
+        locale: Locale = AppLanguageHolder.current.locale
+    ): String {
         val cal = Calendar.getInstance().apply {
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, monthZeroBased)
             set(Calendar.DAY_OF_MONTH, 1)
         }
-        return monthYearFormatter().format(cal.time)
+        return monthYearFormatter(locale).format(cal.time)
+    }
+
+    fun formatMonthName(
+        year: Int,
+        monthZeroBased: Int,
+        locale: Locale = AppLanguageHolder.current.locale
+    ): String {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, monthZeroBased)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        return SimpleDateFormat("MMMM", locale).format(cal.time)
     }
 
     fun currentYearMonth(): Pair<Int, Int> {
@@ -75,17 +104,25 @@ object DateUtils {
         return result
     }
 
-    fun last7DaysIso(): List<Pair<String, String>> {
+    fun last7DaysIso(locale: Locale = AppLanguageHolder.current.locale): List<Pair<String, String>> {
         val cal = Calendar.getInstance()
         cal.add(Calendar.DAY_OF_YEAR, -6)
         val list = mutableListOf<Pair<String, String>>()
         repeat(7) {
             val iso = isoFormatter().format(cal.time)
-            val label = shortDayFormatter().format(cal.time)
+            val label = shortDayFormatter(locale).format(cal.time)
             list.add(iso to label)
             cal.add(Calendar.DAY_OF_YEAR, 1)
         }
         return list
+    }
+
+    fun formatShortDayFromIso(
+        iso: String,
+        locale: Locale = AppLanguageHolder.current.locale
+    ): String {
+        val millis = parseIsoToMillis(iso) ?: return iso
+        return shortDayFormatter(locale).format(Date(millis))
     }
 
     fun monthPrefix(year: Int, monthZeroBased: Int): String {
@@ -153,7 +190,9 @@ data class MonthlyReportStats(
     val activeProjectsCount: Int,
     val avgProjectProgressPercent: Int,
     val totalJournalHours: Double,
-    val journalEntriesCount: Int
+    val journalEntriesCount: Int,
+    val year: Int = 2026,
+    val monthZeroBased: Int = 11
 )
 
 object ReportCalculator {
@@ -253,7 +292,9 @@ object ReportCalculator {
             activeProjectsCount = activeProjects.size,
             avgProjectProgressPercent = avgProgress,
             totalJournalHours = monthJournals.sumOf { it.hoursSpent },
-            journalEntriesCount = monthJournals.size
+            journalEntriesCount = monthJournals.size,
+            year = year,
+            monthZeroBased = monthZeroBased
         )
     }
 }

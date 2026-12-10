@@ -44,14 +44,27 @@ data class CloudUserSnapshot(
 )
 
 class FirestoreDataSource(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val dbProvider: () -> FirebaseFirestore,
+    private val authProvider: () -> FirebaseAuth = { Firebase.auth }
 ) {
-    constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+    constructor(
+        db: FirebaseFirestore,
+        auth: FirebaseAuth = Firebase.auth
+    ) : this(
+        dbProvider = { db },
+        authProvider = { auth }
     )
+
+    constructor(context: Context) : this(
+        dbProvider = {
+            FirebaseFirestore.getInstance(
+                context.applicationContext.getString(R.string.firestore_database_id)
+            )
+        }
+    )
+
+    private val db: FirebaseFirestore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { dbProvider() }
+    private val auth: FirebaseAuth by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { authProvider() }
 
     private fun requireActiveUserId(expectedUserId: String): String {
         val uid = auth.currentUser?.uid

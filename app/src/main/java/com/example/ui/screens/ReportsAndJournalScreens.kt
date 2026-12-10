@@ -68,9 +68,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.ProjectEntity
 import com.example.data.model.ProjectProgressInfo
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.tr
 import com.example.ui.DailyReportStats
 import com.example.ui.DateUtils
 import com.example.ui.DayBreakdownPoint
@@ -82,6 +85,7 @@ import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.FittedSingleLineText
 import com.example.ui.theme.LocalExtendedColors
+import java.util.Locale
 
 @Composable
 fun ReportsScreen(
@@ -94,6 +98,7 @@ fun ReportsScreen(
 ) {
     BackHandler { onBack() }
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     var selectedTab by remember { mutableIntStateOf(0) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -104,9 +109,9 @@ fun ReportsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ext.primaryText)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr(R.string.action_back), tint = ext.primaryText)
             }
-            Text("Progress Reports", style = MaterialTheme.typography.titleLarge, color = ext.primaryText, modifier = Modifier.weight(1f))
+            Text(tr(R.string.progress_reports), style = MaterialTheme.typography.titleLarge, color = ext.primaryText, modifier = Modifier.weight(1f))
         }
 
         TabRow(
@@ -114,9 +119,9 @@ fun ReportsScreen(
             containerColor = ext.primaryBackground,
             contentColor = ext.primaryAccent
         ) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { FittedSingleLineText("Daily") })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { FittedSingleLineText("Weekly") })
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { FittedSingleLineText("Monthly") })
+            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { FittedSingleLineText(tr(R.string.report_tab_daily)) })
+            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { FittedSingleLineText(tr(R.string.report_tab_weekly)) })
+            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { FittedSingleLineText(tr(R.string.report_tab_monthly)) })
         }
 
         LazyColumn(
@@ -142,18 +147,18 @@ fun ReportsScreen(
                                     progressFraction = dailyReport.completionPercent / 100f,
                                     size = 94.dp,
                                     centerLabel = "${dailyReport.completionPercent}%",
-                                    centerSubLabel = "TODAY"
+                                    centerSubLabel = tr(R.string.dashboard_today_ring_sub)
                                 )
                                 Spacer(Modifier.width(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("Daily Summary", style = MaterialTheme.typography.titleLarge, color = ext.primaryText)
+                                    Text(tr(R.string.report_daily_summary), style = MaterialTheme.typography.titleLarge, color = ext.primaryText)
                                     Text(
-                                        DateUtils.formatShortDate(dailyReport.dateIso),
+                                        DateUtils.formatShortDate(dailyReport.dateIso, locale),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = ext.secondaryText
                                     )
                                     Text(
-                                        "${dailyReport.completedTasks} of ${dailyReport.totalTasks} tasks completed",
+                                        tr(R.string.report_tasks_completed_ratio, dailyReport.completedTasks, dailyReport.totalTasks),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = ext.success
                                     )
@@ -163,14 +168,19 @@ fun ReportsScreen(
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            MetricTile("Total Tasks", "${dailyReport.totalTasks}", ext.primaryAccent, Modifier.weight(1f))
-                            MetricTile("Pending", "${dailyReport.pendingTasks}", ext.warning, Modifier.weight(1f))
+                            MetricTile(tr(R.string.report_total_tasks), "${dailyReport.totalTasks}", ext.primaryAccent, Modifier.weight(1f))
+                            MetricTile(tr(R.string.stat_pending), "${dailyReport.pendingTasks}", ext.warning, Modifier.weight(1f))
                         }
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            MetricTile("Projects Logged", "${dailyReport.activeProjectsWorkedCount}", ext.secondaryAccent, Modifier.weight(1f))
-                            MetricTile("Journal Hours", String.format("%.1fh", dailyReport.journalHours), ext.success, Modifier.weight(1f))
+                            MetricTile(tr(R.string.report_projects_logged), "${dailyReport.activeProjectsWorkedCount}", ext.secondaryAccent, Modifier.weight(1f))
+                            MetricTile(
+                                tr(R.string.report_journal_hours),
+                                tr(R.string.hours_short_format, String.format(Locale.US, "%.1f", dailyReport.journalHours)),
+                                ext.success,
+                                Modifier.weight(1f)
+                            )
                         }
                     }
                 }
@@ -191,7 +201,7 @@ fun ReportsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "7-Day Completion Breakdown",
+                                        text = tr(R.string.report_weekly_breakdown),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = ext.primaryText,
                                         modifier = Modifier.weight(1f).padding(end = 8.dp),
@@ -212,19 +222,24 @@ fun ReportsScreen(
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            MetricTile("Week Tasks", "${weeklyReport.totalTasks}", ext.primaryAccent, Modifier.weight(1f))
-                            MetricTile("Completed", "${weeklyReport.completedTasks}", ext.success, Modifier.weight(1f))
+                            MetricTile(tr(R.string.report_week_tasks), "${weeklyReport.totalTasks}", ext.primaryAccent, Modifier.weight(1f))
+                            MetricTile(tr(R.string.report_completed), "${weeklyReport.completedTasks}", ext.success, Modifier.weight(1f))
                         }
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             MetricTile(
-                                "Milestones",
+                                tr(R.string.report_milestones),
                                 "${weeklyReport.completedMilestonesCount}/${weeklyReport.totalMilestonesCount}",
                                 ext.secondaryAccent,
                                 Modifier.weight(1f)
                             )
-                            MetricTile("Journal Hours", String.format("%.1fh", weeklyReport.totalJournalHours), ext.warning, Modifier.weight(1f))
+                            MetricTile(
+                                tr(R.string.report_journal_hours),
+                                tr(R.string.hours_short_format, String.format(Locale.US, "%.1f", weeklyReport.totalJournalHours)),
+                                ext.warning,
+                                Modifier.weight(1f)
+                            )
                         }
                     }
                 }
@@ -246,18 +261,27 @@ fun ReportsScreen(
                                     progressFraction = monthlyReport.completionPercent / 100f,
                                     size = 94.dp,
                                     centerLabel = "${monthlyReport.completionPercent}%",
-                                    centerSubLabel = "MONTH"
+                                    centerSubLabel = tr(R.string.report_month_sub)
                                 )
                                 Spacer(Modifier.width(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(monthlyReport.monthLabel, style = MaterialTheme.typography.titleLarge, color = ext.primaryText)
                                     Text(
-                                        "${monthlyReport.completedTasks} / ${monthlyReport.totalTasks} tasks completed",
+                                        DateUtils.formatMonthYear(monthlyReport.year, monthlyReport.monthZeroBased, locale),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = ext.primaryText
+                                    )
+                                    Text(
+                                        tr(R.string.report_tasks_completed_ratio, monthlyReport.completedTasks, monthlyReport.totalTasks),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = ext.success
                                     )
+                                    val bestDayText = if (monthlyReport.bestDayCompletedCount == 0) {
+                                        tr(R.string.report_no_completions_yet)
+                                    } else {
+                                        monthlyReport.bestDayLabel
+                                    }
                                     Text(
-                                        "Best day: ${monthlyReport.bestDayLabel} (${monthlyReport.bestDayCompletedCount})",
+                                        tr(R.string.report_best_day, bestDayText, monthlyReport.bestDayCompletedCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = ext.warning
                                     )
@@ -267,19 +291,24 @@ fun ReportsScreen(
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            MetricTile("Avg Project %", "${monthlyReport.avgProjectProgressPercent}%", ext.primaryAccent, Modifier.weight(1f))
-                            MetricTile("Journal Hours", String.format("%.1fh", monthlyReport.totalJournalHours), ext.success, Modifier.weight(1f))
+                            MetricTile(tr(R.string.report_avg_project), "${monthlyReport.avgProjectProgressPercent}%", ext.primaryAccent, Modifier.weight(1f))
+                            MetricTile(
+                                tr(R.string.report_journal_hours),
+                                tr(R.string.hours_short_format, String.format(Locale.US, "%.1f", monthlyReport.totalJournalHours)),
+                                ext.success,
+                                Modifier.weight(1f)
+                            )
                         }
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            MetricTile("Active Projects", "${monthlyReport.activeProjectsCount}", ext.secondaryAccent, Modifier.weight(1f))
-                            MetricTile("Journal Logs", "${monthlyReport.journalEntriesCount}", ext.warning, Modifier.weight(1f))
+                            MetricTile(tr(R.string.stat_active_projects), "${monthlyReport.activeProjectsCount}", ext.secondaryAccent, Modifier.weight(1f))
+                            MetricTile(tr(R.string.report_journal_logs), "${monthlyReport.journalEntriesCount}", ext.warning, Modifier.weight(1f))
                         }
                     }
                     if (projects.isNotEmpty()) {
                         item {
-                            Text("Project Milestone Progress", style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
+                            Text(tr(R.string.report_project_milestone_progress), style = MaterialTheme.typography.titleMedium, color = ext.primaryText)
                         }
                         items(projects.take(6), key = { it.id }) { p ->
                             val info = projectProgress[p.id]
@@ -324,6 +353,7 @@ fun ReportsScreen(
 @Composable
 private fun WeeklyBarChart(points: List<DayBreakdownPoint>) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     val maxVal = (points.maxOfOrNull { maxOf(it.totalCount, it.completedCount) } ?: 1).coerceAtLeast(1)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -383,7 +413,8 @@ private fun WeeklyBarChart(points: List<DayBreakdownPoint>) {
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    FittedSingleLineText(p.label, style = MaterialTheme.typography.labelSmall, color = ext.secondaryText)
+                    val localizedDay = DateUtils.formatShortDayFromIso(p.dateIso, locale).ifBlank { p.label }
+                    FittedSingleLineText(localizedDay, style = MaterialTheme.typography.labelSmall, color = ext.secondaryText)
                     FittedSingleLineText("${p.completedCount}/${p.totalCount}", style = MaterialTheme.typography.labelSmall, color = ext.primaryText)
                 }
             }
@@ -430,6 +461,7 @@ fun JournalHistoryScreen(
 ) {
     BackHandler { onBack() }
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     var search by remember { mutableStateOf("") }
     var selectedProjectId by remember { mutableStateOf<String?>(null) }
     var selectedDateIso by remember { mutableStateOf<String?>(null) }
@@ -460,10 +492,10 @@ fun JournalHistoryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ext.primaryText)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr(R.string.action_back), tint = ext.primaryText)
             }
             Text(
-                text = "Journal History",
+                text = tr(R.string.journal_history),
                 style = MaterialTheme.typography.titleLarge,
                 color = ext.primaryText,
                 modifier = Modifier.weight(1f).padding(end = 8.dp),
@@ -480,7 +512,7 @@ fun JournalHistoryScreen(
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Log", maxLines = 1, softWrap = false)
+                Text(tr(R.string.journal_log_short), maxLines = 1, softWrap = false)
             }
         }
 
@@ -491,11 +523,11 @@ fun JournalHistoryScreen(
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = { Text("Search journal entries...") },
+                placeholder = { Text(tr(R.string.journal_search_placeholder)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (search.isNotEmpty()) {
-                        IconButton(onClick = { search = "" }) { Icon(Icons.Rounded.Close, contentDescription = "Clear") }
+                        IconButton(onClick = { search = "" }) { Icon(Icons.Rounded.Close, contentDescription = tr(R.string.action_clear)) }
                     }
                 },
                 singleLine = true,
@@ -511,17 +543,17 @@ fun JournalHistoryScreen(
                 OutlinedButton(onClick = { pickFilterDate = true }, shape = RoundedCornerShape(12.dp)) {
                     Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(selectedDateIso?.let { DateUtils.formatShortDate(it) } ?: "All Dates", maxLines = 1, softWrap = false)
+                    Text(selectedDateIso?.let { DateUtils.formatShortDate(it, locale) } ?: tr(R.string.journal_all_dates), maxLines = 1, softWrap = false)
                 }
                 if (selectedDateIso != null) {
                     TextButton(onClick = { selectedDateIso = null }) {
-                        Text("Clear Date", maxLines = 1, softWrap = false)
+                        Text(tr(R.string.journal_clear_date), maxLines = 1, softWrap = false)
                     }
                 }
                 FilterChip(
                     selected = selectedProjectId == null,
                     onClick = { selectedProjectId = null },
-                    label = { Text("All Projects", maxLines = 1, softWrap = false) }
+                    label = { Text(tr(R.string.journal_all_projects), maxLines = 1, softWrap = false) }
                 )
                 projects.forEach { p ->
                     FilterChip(
@@ -546,15 +578,15 @@ fun JournalHistoryScreen(
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.Book,
-                        title = "No journal entries found",
-                        subtitle = if (projects.isEmpty()) "Create a project first, then log daily project progress." else "Tap Log to record today's work and hours."
+                        title = tr(R.string.journal_none_found),
+                        subtitle = if (projects.isEmpty()) tr(R.string.journal_none_found_no_proj) else tr(R.string.journal_none_found_has_proj)
                     )
                 }
             } else {
                 items(filtered, key = { it.id }) { entry ->
                     JournalCardItem(
                         entry = entry,
-                        projectName = projectNames[entry.projectId] ?: "Project",
+                        projectName = projectNames[entry.projectId] ?: tr(R.string.journal_default_project),
                         onEdit = {
                             editing = entry
                             showEditor = true
@@ -577,9 +609,9 @@ fun JournalHistoryScreen(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { selectedDateIso = DateUtils.formatIso(it) }
                     pickFilterDate = false
-                }) { Text("Apply") }
+                }) { Text(tr(R.string.action_apply)) }
             },
-            dismissButton = { TextButton(onClick = { pickFilterDate = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pickFilterDate = false }) { Text(tr(R.string.action_cancel)) } }
         ) { DatePicker(state = state) }
     }
 
@@ -595,8 +627,8 @@ fun JournalHistoryScreen(
 
     if (deleting != null) {
         ConfirmDeleteDialog(
-            title = "Delete Journal Entry",
-            message = "Permanently delete this journal entry?",
+            title = tr(R.string.journal_delete_title),
+            message = tr(R.string.journal_delete_perm_msg),
             onConfirm = {
                 val id = deleting!!.id
                 deleting = null

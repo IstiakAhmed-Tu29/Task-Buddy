@@ -48,9 +48,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.ProjectEntity
 import com.example.data.local.TaskEntity
 import com.example.data.model.TaskStatus
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.tr
 import com.example.ui.DateUtils
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.FittedSingleLineText
@@ -73,6 +76,7 @@ fun CalendarScreen(
     onDeleteTask: (TaskEntity) -> Unit
 ) {
     val ext = LocalExtendedColors.current
+    val locale = LocalAppLocale.current
     val todayIso = remember { DateUtils.todayIso() }
     val gridDays = remember(year, monthZeroBased) { DateUtils.daysInMonthGrid(year, monthZeroBased) }
     val tasksByDate = remember(tasks) { tasks.groupBy { it.dueDate } }
@@ -96,7 +100,7 @@ fun CalendarScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Calendar",
+                    text = tr(R.string.calendar_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = ext.primaryText,
                     modifier = Modifier.weight(1f)
@@ -105,7 +109,7 @@ fun CalendarScreen(
                     onClick = onJumpToday,
                     modifier = Modifier.testTag("calendar_today_button")
                 ) {
-                    Text("Today", color = ext.primaryAccent, maxLines = 1, softWrap = false)
+                    Text(tr(R.string.calendar_today), color = ext.primaryAccent, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -134,10 +138,14 @@ fun CalendarScreen(
                                 .size(48.dp)
                                 .testTag("calendar_prev_month")
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous month", tint = ext.primaryText)
+                            Icon(
+                                Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                contentDescription = tr(R.string.calendar_prev_month),
+                                tint = ext.primaryText
+                            )
                         }
                         FittedSingleLineText(
-                            text = DateUtils.formatMonthYear(year, monthZeroBased),
+                            text = DateUtils.formatMonthYear(year, monthZeroBased, locale),
                             style = MaterialTheme.typography.titleLarge,
                             color = ext.primaryText,
                             textAlign = TextAlign.Center,
@@ -149,15 +157,27 @@ fun CalendarScreen(
                                 .size(48.dp)
                                 .testTag("calendar_next_month")
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Next month", tint = ext.primaryText)
+                            Icon(
+                                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = tr(R.string.calendar_next_month),
+                                tint = ext.primaryText
+                            )
                         }
                     }
 
                     // Weekday Headers
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEach { day ->
+                        listOf(
+                            R.string.day_sun,
+                            R.string.day_mon,
+                            R.string.day_tue,
+                            R.string.day_wed,
+                            R.string.day_thu,
+                            R.string.day_fri,
+                            R.string.day_sat
+                        ).forEach { dayRes ->
                             FittedSingleLineText(
-                                text = day,
+                                text = tr(dayRes),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ext.secondaryText,
                                 textAlign = TextAlign.Center,
@@ -257,9 +277,9 @@ fun CalendarScreen(
                             .padding(top = 4.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        LegendDot(color = ext.primaryAccent, label = "Pending")
-                        LegendDot(color = ext.success, label = "Completed")
-                        LegendDot(color = ext.warning, label = "Deadline")
+                        LegendDot(color = ext.primaryAccent, label = tr(R.string.legend_pending))
+                        LegendDot(color = ext.success, label = tr(R.string.legend_completed))
+                        LegendDot(color = ext.warning, label = tr(R.string.legend_deadline))
                     }
                 }
             }
@@ -267,6 +287,7 @@ fun CalendarScreen(
 
         // Selected Day Tasks Header
         item {
+            val formattedSelectedDate = DateUtils.formatShortDate(selectedDateIso, locale)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -274,15 +295,15 @@ fun CalendarScreen(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = if (selectedDateIso == todayIso) "Today (${DateUtils.formatShortDate(selectedDateIso)})"
-                        else DateUtils.formatShortDate(selectedDateIso),
+                        text = if (selectedDateIso == todayIso) tr(R.string.calendar_today_header, formattedSelectedDate)
+                        else formattedSelectedDate,
                         style = MaterialTheme.typography.titleLarge,
                         color = ext.primaryText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${selectedDayTasks.size} task(s)",
+                        text = tr(R.string.calendar_task_count, selectedDayTasks.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.secondaryText
                     )
@@ -295,18 +316,19 @@ fun CalendarScreen(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Add Task", maxLines = 1, softWrap = false)
+                    Text(tr(R.string.calendar_add_task), maxLines = 1, softWrap = false)
                 }
             }
         }
 
         if (selectedDayTasks.isEmpty()) {
             item {
+                val formattedSelectedDate = DateUtils.formatShortDate(selectedDateIso, locale)
                 EmptyStateCard(
                     icon = Icons.Rounded.CalendarToday,
-                    title = "Clear schedule on ${DateUtils.formatShortDate(selectedDateIso)}",
-                    subtitle = "Tap Add Task to plan work or set a reminder for this date.",
-                    actionLabel = "Add Task for ${DateUtils.formatShortDate(selectedDateIso)}",
+                    title = tr(R.string.calendar_clear_schedule, formattedSelectedDate),
+                    subtitle = tr(R.string.calendar_empty_sub),
+                    actionLabel = tr(R.string.calendar_add_task_for, formattedSelectedDate),
                     onAction = { onAddTaskForDate(selectedDateIso) }
                 )
             }

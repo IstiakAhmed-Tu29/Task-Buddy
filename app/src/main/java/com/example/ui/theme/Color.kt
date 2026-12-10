@@ -2,19 +2,19 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Dark Mode Palette (Primary Reference Aesthetic)
-val DarkPrimaryBackground = Color(0xFF0B1020)
-val DarkSecondaryBackground = Color(0xFF111A2D)
-val DarkCardBackground = Color(0xFF17233B)
-val DarkCardElevated = Color(0xFF1E2D4A)
+// Deep Dark Mode Palette
+val DarkPrimaryBackground = Color(0xFF060812)
+val DarkSecondaryBackground = Color(0xFF0C1222)
+val DarkCardBackground = Color(0xFF121A30)
+val DarkCardElevated = Color(0xFF192442)
 val DarkPrimaryAccent = Color(0xFF8B72FF)
-val DarkSecondaryAccent = Color(0xFF477DFF)
+val DarkSecondaryAccent = Color(0xFF4B84FF)
 val DarkSuccess = Color(0xFF42C99A)
 val DarkWarning = Color(0xFFF4C96B)
 val DarkDanger = Color(0xFFFF7188)
-val DarkPrimaryText = Color(0xFFF2F4FF)
-val DarkSecondaryText = Color(0xFFA5B1CC)
-val DarkBorderSubtle = Color(0xFF243352)
+val DarkPrimaryText = Color(0xFFF3F5FF)
+val DarkSecondaryText = Color(0xFF9EAAC8)
+val DarkBorderSubtle = Color(0xFF202D4B)
 
 // Light Mode Companion Palette
 val LightPrimaryBackground = Color(0xFFF4F6FC)

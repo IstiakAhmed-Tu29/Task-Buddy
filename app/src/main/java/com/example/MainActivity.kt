@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -42,8 +41,8 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -58,7 +57,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -78,6 +76,15 @@ import com.example.data.remote.FirestoreDataSource
 import com.example.data.sync.ConnectivityObserver
 import com.example.data.sync.ProductivityRepository
 import com.example.data.update.AppUpdateManager
+import com.example.i18n.AppLanguage
+import com.example.i18n.AppLanguageHolder
+import com.example.i18n.AppLanguagePreferences
+import com.example.i18n.LocalAppLanguage
+import com.example.i18n.LocalAppLocale
+import com.example.i18n.LocalAppResources
+import com.example.i18n.localizedResources
+import com.example.i18n.localizedString
+import com.example.i18n.tr
 import com.example.ui.DateUtils
 import com.example.ui.MainViewModel
 import com.example.ui.components.ConfirmDeleteDialog
@@ -100,15 +107,18 @@ import com.example.ui.screens.TasksScreen
 import com.example.ui.theme.DailyTaskManagerTheme
 import com.example.ui.theme.LocalExtendedColors
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
         setContent {
             AppNavigation()
         }
@@ -130,42 +140,77 @@ enum class MainNavTab(
 
 @Composable
 fun AppNavigation() {
-    val auth = Firebase.auth
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val langPrefs = remember { AppLanguagePreferences(context.applicationContext) }
+    val currentLanguage by langPrefs.languageFlow.collectAsStateWithLifecycle(initialValue = AppLanguageHolder.current)
+    AppLanguageHolder.current = currentLanguage
+    val localizedRes = remember(context, currentLanguage) { context.localizedResources(currentLanguage) }
+
+    var authInstance by remember { mutableStateOf<FirebaseAuth?>(null) }
     var sessionCheckComplete by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        val prefs = SessionPreferences(context.applicationContext).getState()
-        if (!prefs.rememberMe && auth.currentUser != null) {
-            auth.signOut()
+        val resolvedAuth = withContext(Dispatchers.IO) {
+            val fa = Firebase.auth
+            val prefs = SessionPreferences(context.applicationContext).getState()
+            if (!prefs.rememberMe && fa.currentUser != null) {
+                fa.signOut()
+            }
+            fa
         }
+        authInstance = resolvedAuth
         sessionCheckComplete = true
     }
 
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val currentUser by remember(authInstance) {
+        authInstance?.authStateFlow() ?: flowOf(null)
+    }.collectAsStateWithLifecycle(initialValue = authInstance?.currentUser)
     val user = currentUser
 
-    if (!sessionCheckComplete) {
-        DailyTaskManagerTheme(themeMode = ThemeMode.DARK) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(LocalExtendedColors.current.primaryBackground)
-            )
+    val onChangeLanguage: (AppLanguage) -> Unit = { targetLang ->
+        AppLanguageHolder.current = targetLang
+        scope.launch {
+            langPrefs.setLanguage(targetLang)
         }
-    } else if (user == null) {
-        DailyTaskManagerTheme(themeMode = ThemeMode.DARK) {
-            OnboardingAuthScreen(onAuthSuccess = {})
-        }
-    } else {
-        key(user.uid) {
-            AuthenticatedAppRoot(firebaseUser = user)
+    }
+
+    CompositionLocalProvider(
+        LocalAppLanguage provides currentLanguage,
+        LocalAppLocale provides currentLanguage.locale,
+        LocalAppResources provides localizedRes
+    ) {
+        if (!sessionCheckComplete) {
+            DailyTaskManagerTheme(themeMode = ThemeMode.DARK) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(LocalExtendedColors.current.primaryBackground)
+                )
+            }
+        } else if (user == null) {
+            DailyTaskManagerTheme(themeMode = ThemeMode.DARK) {
+                OnboardingAuthScreen(
+                    onAuthSuccess = {},
+                    onSelectLanguage = onChangeLanguage
+                )
+            }
+        } else {
+            key(user.uid) {
+                AuthenticatedAppRoot(
+                    firebaseUser = user,
+                    onChangeLanguage = onChangeLanguage
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun AuthenticatedAppRoot(firebaseUser: FirebaseUser) {
+private fun AuthenticatedAppRoot(
+    firebaseUser: FirebaseUser,
+    onChangeLanguage: (AppLanguage) -> Unit
+) {
     val uid = firebaseUser.uid
     val viewModel: MainViewModel = viewModel(
         key = uid,
@@ -174,15 +219,13 @@ private fun AuthenticatedAppRoot(firebaseUser: FirebaseUser) {
                 val app = checkNotNull(this[APPLICATION_KEY]) {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val firestore = FirebaseFirestore.getInstance(databaseId)
                 val db = AppDatabase.getInstance(app)
-                val remote = FirestoreDataSource(firestore)
+                val remote = FirestoreDataSource(app)
                 val connectivity = ConnectivityObserver(app)
                 val repo = ProductivityRepository(app, db, remote, connectivity)
                 val backup = BackupManager(app, db, repo)
                 val profileExtrasPrefs = ProfileExtrasPreferences(app)
-                MainViewModel(repo, backup, profileExtrasPrefs, uid, firebaseUser)
+                MainViewModel(app.applicationContext, repo, backup, profileExtrasPrefs, uid, firebaseUser)
             }
         }
     )
@@ -191,16 +234,24 @@ private fun AuthenticatedAppRoot(firebaseUser: FirebaseUser) {
     val themeMode = ThemeMode.fromRaw(settings.themeMode)
 
     DailyTaskManagerTheme(themeMode = themeMode) {
-        MainAppShell(viewModel = viewModel)
+        MainAppShell(
+            viewModel = viewModel,
+            onChangeLanguage = onChangeLanguage
+        )
     }
 }
 
 @Composable
-private fun MainAppShell(viewModel: MainViewModel) {
+private fun MainAppShell(
+    viewModel: MainViewModel,
+    onChangeLanguage: (AppLanguage) -> Unit
+) {
     val ext = LocalExtendedColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
+    val lazyCredentialManager = remember(context) {
+        lazy(LazyThreadSafetyMode.NONE) { CredentialManager.create(context) }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val profile by viewModel.profile.collectAsStateWithLifecycle()
@@ -277,7 +328,7 @@ private fun MainAppShell(viewModel: MainViewModel) {
                         shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.testTag("fab_add_task")
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Add Task")
+                        Icon(Icons.Rounded.Add, contentDescription = tr(R.string.calendar_add_task))
                     }
                 }
             },
@@ -285,8 +336,7 @@ private fun MainAppShell(viewModel: MainViewModel) {
                 if (!useRail) {
                     NavigationBar(
                         containerColor = ext.secondaryBackground,
-                        tonalElevation = 0.dp,
-                        modifier = Modifier.navigationBarsPadding()
+                        tonalElevation = 0.dp
                     ) {
                         MainNavTab.entries.forEach { tab ->
                             val selected = currentTab == tab
@@ -299,10 +349,10 @@ private fun MainAppShell(viewModel: MainViewModel) {
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.labelRes)
+                                        contentDescription = tr(tab.labelRes)
                                     )
                                 },
-                                label = { FittedSingleLineText(stringResource(tab.labelRes)) },
+                                label = { FittedSingleLineText(tr(tab.labelRes)) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = ext.primaryAccent,
                                     selectedTextColor = ext.primaryAccent,
@@ -338,10 +388,10 @@ private fun MainAppShell(viewModel: MainViewModel) {
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.labelRes)
+                                        contentDescription = tr(tab.labelRes)
                                     )
                                 },
-                                label = { FittedSingleLineText(stringResource(tab.labelRes)) },
+                                label = { FittedSingleLineText(tr(tab.labelRes)) },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = ext.primaryAccent,
                                     selectedTextColor = ext.primaryAccent,
@@ -504,6 +554,7 @@ private fun MainAppShell(viewModel: MainViewModel) {
                                         settings = settings,
                                         syncSummary = syncSummary,
                                         onUpdateTheme = { viewModel.updateTheme(it) },
+                                        onChangeLanguage = onChangeLanguage,
                                         onToggleNotifications = { viewModel.updateNotificationsEnabled(it) },
                                         onUpdateReminderMinutes = { viewModel.updateDefaultReminderMinutes(it) },
                                         onUpdateProfile = { name, profession, gender, dob ->
@@ -511,10 +562,10 @@ private fun MainAppShell(viewModel: MainViewModel) {
                                         },
                                         onSyncNow = { viewModel.syncNow() },
                                         onClearLocalCache = { force, onWarn -> viewModel.clearLocalCache(force, onWarn) },
-                                        onLogout = { signOut(context, credentialManager, scope) },
+                                        onLogout = { signOut(context, lazyCredentialManager.value, scope) },
                                         onDeleteAccountData = {
                                             viewModel.deleteAllAccountData {
-                                                signOut(context, credentialManager, scope)
+                                                signOut(context, lazyCredentialManager.value, scope)
                                             }
                                         },
                                         onBack = { moreSubScreen = MoreSubScreen.HUB },
@@ -546,8 +597,8 @@ private fun MainAppShell(viewModel: MainViewModel) {
 
     if (deletingTask != null) {
         ConfirmDeleteDialog(
-            title = "Delete Task",
-            message = "Permanently delete \"${deletingTask!!.title}\"?",
+            title = tr(R.string.task_delete_title),
+            message = tr(R.string.task_delete_message, deletingTask!!.title),
             onConfirm = {
                 val id = deletingTask!!.id
                 deletingTask = null
@@ -577,7 +628,7 @@ private fun MainAppShell(viewModel: MainViewModel) {
                 viewModel.dismissUpdateDialog()
                 if (!opened) {
                     scope.launch {
-                        snackbarHostState.showSnackbar("Unable to open update link on this device.")
+                        snackbarHostState.showSnackbar(context.localizedString(R.string.msg_unable_open_update))
                     }
                 }
             },

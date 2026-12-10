@@ -17,6 +17,7 @@ import com.example.data.local.SyncQueueEntity
 import com.example.data.model.EntityType
 import com.example.data.model.SyncStatus
 import com.example.data.model.TaskStatus
+import com.example.i18n.localizedString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -156,13 +157,13 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher_round)
-            .setContentTitle(title.ifBlank { "Task Reminder" })
-            .setContentText(description.ifBlank { "Tap to review your scheduled task" })
+            .setContentTitle(title.ifBlank { context.localizedString(R.string.notif_task_reminder_default_title) })
+            .setContentText(description.ifBlank { context.localizedString(R.string.notif_task_reminder_default_body) })
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentPending)
-            .addAction(0, "Complete", completePending)
-            .addAction(0, "Snooze 15m", snoozePending)
+            .addAction(0, context.localizedString(R.string.notif_action_complete), completePending)
+            .addAction(0, context.localizedString(R.string.notif_action_snooze), snoozePending)
             .build()
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

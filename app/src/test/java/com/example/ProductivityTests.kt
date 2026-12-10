@@ -12,6 +12,7 @@ import com.example.data.model.TaskStatus
 import com.example.data.model.ThemeMode
 import com.example.data.model.sanitizeFirestoreId
 import com.example.data.update.AppUpdateManager
+import com.example.i18n.AppLanguage
 import com.example.ui.DateUtils
 import com.example.ui.ReportCalculator
 import org.junit.Assert.assertEquals
@@ -128,5 +129,19 @@ class ProductivityTests {
         assertTrue(AppUpdateManager.compareVersionNames("1.10.0", "1.2.9") > 0)
         assertEquals(0, AppUpdateManager.compareVersionNames("v1.0", "1.0.0"))
         assertNull(AppUpdateManager.evaluateUpdate(null, currentVersionCode = 1, currentVersionName = "1.0"))
+    }
+
+    @Test
+    fun `app language mapping and localized enum resource ids are valid`() {
+        assertEquals(AppLanguage.ENGLISH, AppLanguage.fromCode("en"))
+        assertEquals(AppLanguage.BANGLA, AppLanguage.fromCode("bn"))
+        assertEquals(AppLanguage.BANGLA, AppLanguage.fromCode("BN"))
+        assertEquals(AppLanguage.ENGLISH, AppLanguage.fromCode("unknown"))
+        assertEquals(AppLanguage.ENGLISH, AppLanguage.fromCode(null))
+
+        TaskPriority.entries.forEach { assertTrue(it.labelRes != 0) }
+        TaskStatus.entries.forEach { assertTrue(it.labelRes != 0) }
+        ProjectStatus.entries.forEach { assertTrue(it.labelRes != 0) }
+        ThemeMode.entries.forEach { assertTrue(it.labelRes != 0) }
     }
 }
